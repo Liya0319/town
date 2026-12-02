@@ -47,7 +47,6 @@ button.small { padding: 4px 10px; font-size: 13px; border-radius: 6px; }
 input, select { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 14px; font-family: inherit; color: var(--text); background: #fff; outline: none; transition: .15s; }
 input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(119,162,243,0.2); }
 input[type=number] { width: 90px; }
-/* 搜索关键词高亮（橙色） */
 mark.search-hit {
   background: #FFE0B2 !important;
   color: #E65100 !important;
@@ -158,7 +157,6 @@ mark.search-hit {
 .item-row .controls { display: flex; align-items: center; gap: 6px; }
 .item-row .cnt { min-width: 22px; text-align: center; font-weight: 600; font-size: 14px; }
 .item-row .controls button { padding: 3px 9px; font-size: 13px; border-radius: 6px; }
-/* 添加物品：输入框 + 自动补全下拉 */
 .add-row { display: flex; gap: 8px; margin-top: 10px; }
 .add-row button { white-space: nowrap; }
 .autocomplete-wrap {
@@ -230,7 +228,6 @@ mark.search-hit {
 .three-cols.two-cols { grid-template-columns: repeat(2, 1fr); }
 .three-cols.one-col { grid-template-columns: 1fr; }
 .col { background: #FAFCFE; border-radius: 12px; padding: 12px; border: 1px solid #EBF1FA; }
-/* 获取物品页：分类标题+稀有数+平均 同一行 */
 .col h4 {
   font-size: 14px; color: var(--primary-dark); margin-bottom: 6px;
   display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -273,7 +270,6 @@ mark.search-hit {
 .mark-item-tag.gold { background: var(--mark-gold-bg); color: var(--mark-gold); }
 .mark-item-tag.color { background: var(--mark-color-bg); color: var(--mark-color); }
 .mark-empty { color: #BBB; font-size: 13px; padding: 20px; text-align: center; }
-/* 等待返场：表单可折叠 */
 .wait-add-form { background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px; box-shadow: 0 2px 10px rgba(119,162,243,0.10); }
 .wait-add-form h3 { font-size: 15px; color: var(--primary-dark); }
 .wait-add-form h3.collapse-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0; }
@@ -409,7 +405,7 @@ function fmt2(v){
   if(s.endsWith('0')) return s.slice(0, -1);
   return s;
 }
-/* ================= 高亮搜索关键词 ================= */
+/* ================= 高亮 ================= */
 function highlightText(text, query){
   if(!query) return esc(text);
   const str = String(text);
@@ -429,7 +425,7 @@ function highlightText(text, query){
   result += esc(str.slice(lastEnd));
   return result;
 }
-/* ================= 物品名称自动补全（获取物品） ================= */
+/* ================= 获取物品补全 ================= */
 window._suggestCache = { gold: [], color: [] };
 function getItemSuggestions(currentPoolId, type, quality, query){
   const seen = new Set();
@@ -506,28 +502,33 @@ function hideSuggestions(quality){
 function scheduleHideSuggestions(quality){
   setTimeout(() => hideSuggestions(quality), 180);
 }
-/* ================= 物品名称自动补全（兑换物品） ================= */
-/* 兑换物品是原物品的异色，所以补全来源同时包含「兑换物品」和「获取物品」 */
+/* ================= 兑换物品补全 =================
+ * 关键修复：
+ * 1. onExSuggestInput 直接接收 type（从渲染模板传入），不再依赖 getExType 全局状态
+ * 2. getExchangeSuggestions 参数顺序 (poolId, type, quality, query)
+ */
 window._exSuggestCache = {};
 function getExchangeSuggestions(currentPoolId, type, quality, query){
   const seen = new Set();
   const result = [];
-  const q = query.toLowerCase();
+  const q = String(query || '').toLowerCase();
   const currentPool = getPoolById(currentPoolId);
   const pushUnique = (name, label) => {
-    if(!q || name.toLowerCase().includes(q)){
-      if(!seen.has(name)){
-        seen.add(name);
-        result.push({ name, label });
+    if(!name) return;
+    const nm = String(name);
+    if(!q || nm.toLowerCase().includes(q)){
+      if(!seen.has(nm)){
+        seen.add(nm);
+        result.push({ name: nm, label });
       }
     }
   };
   if(currentPool){
-    // 本期兑换（最相关）
+    // 本期兑换
     (currentPool.exchange[type][quality] || []).forEach(it => {
       pushUnique(it.name, '本期兑换');
     });
-    // 本期获取（原色）
+    // 本期获取（异色的原色，抽到过的一定在这里）
     currentPool.types[type].items.filter(it => it.quality === quality).forEach(it => {
       pushUnique(it.name, '本期获取');
     });
@@ -536,27 +537,26 @@ function getExchangeSuggestions(currentPoolId, type, quality, query){
   getSortedPools().forEach(p => {
     if(p.id === currentPoolId) return;
     (p.exchange[type][quality] || []).forEach(it => {
-      pushUnique(it.name, esc(p.name));
+      pushUnique(it.name, p.name);
     });
     p.types[type].items.filter(it => it.quality === quality).forEach(it => {
-      pushUnique(it.name, esc(p.name));
+      pushUnique(it.name, p.name);
     });
   });
   return result.slice(0, 15);
 }
-function onExSuggestInput(poolId, quality, value){
+function onExSuggestInput(poolId, type, quality, value){
   const container = document.getElementById('exSuggest_' + poolId + '_' + quality);
   if(!container) return;
-  const query = value.trim();
-  const cacheKey = poolId + '_' + quality;
+  const query = String(value || '').trim();
+  const cacheKey = poolId + '_' + type + '_' + quality;
   if(!query){
     container.innerHTML = '';
     container.classList.remove('show');
     window._exSuggestCache[cacheKey] = [];
     return;
   }
-  const type = getExType(poolId);
-  const suggestions = getExchangeSuggestions(poolId, quality, query);
+  const suggestions = getExchangeSuggestions(poolId, type, quality, query);
   window._exSuggestCache[cacheKey] = suggestions;
   if(suggestions.length === 0){
     container.innerHTML = '';
@@ -564,15 +564,15 @@ function onExSuggestInput(poolId, quality, value){
     return;
   }
   container.innerHTML = suggestions.map((s, i) =>
-    `<div class="suggest-item ${quality}" onpointerdown="event.preventDefault();applyExSuggestion('${poolId}','${quality}', ${i})">
+    `<div class="suggest-item ${quality}" onpointerdown="event.preventDefault();applyExSuggestion('${poolId}','${type}','${quality}', ${i})">
       <span class="suggest-name">${highlightText(s.name, query)}</span>
-      <span class="suggest-source">${s.label}</span>
+      <span class="suggest-source">${esc(s.label)}</span>
     </div>`
   ).join('');
   container.classList.add('show');
 }
-function applyExSuggestion(poolId, quality, idx){
-  const cacheKey = poolId + '_' + quality;
+function applyExSuggestion(poolId, type, quality, idx){
+  const cacheKey = poolId + '_' + type + '_' + quality;
   const list = window._exSuggestCache[cacheKey];
   if(!list || !list[idx]) return;
   const inputId = 'exName_' + poolId + '_' + quality;
@@ -587,16 +587,17 @@ function hideExSuggestions(poolId, quality){
     container.innerHTML = '';
     container.classList.remove('show');
   }
-  if(window._exSuggestCache) window._exSuggestCache[poolId + '_' + quality] = [];
 }
 function scheduleHideExSuggestions(poolId, quality){
   setTimeout(() => hideExSuggestions(poolId, quality), 180);
 }
+/* ================= 防抖 ================= */
 const debounceTimers = {};
 function debouncedUpdate(key, fn, delay=400){
   if(debounceTimers[key]) clearTimeout(debounceTimers[key]);
   debounceTimers[key] = setTimeout(()=>{ fn(); debounceTimers[key] = null; }, delay);
 }
+/* ================= 折叠 ================= */
 const collapsedState = { acquire:{}, exchange:{}, ticketsDetail:{}, ticketsRegister:{} };
 function isCollapsed(section, id){
   if(collapsedState[section][id] === undefined){
@@ -616,12 +617,14 @@ function toggleWaitForm(){
   render();
   window.scrollTo(0, y);
 }
-const searchState = { acquire:'', marks:'', wait:'' };
+/* ================= 搜索 ================= */
+const searchState = { acquire:'', exchange:'', marks:'', wait:'' };
 function onSearch(section, val){
   searchState[section] = val;
   const container = document.getElementById('listContainer_' + section);
   if(!container) return;
   if(section === 'acquire') container.innerHTML = renderItemsAcquireList();
+  else if(section === 'exchange') container.innerHTML = renderItemsExchangeList();
   else if(section === 'marks') container.innerHTML = renderItemsMarksList();
   else if(section === 'wait') container.innerHTML = renderItemsWaitList();
 }
@@ -1377,17 +1380,22 @@ function renderItemsAcquireList(){
   if(blocks.length === 0) return '<div class="mark-empty">没有匹配的物品</div>';
   return blocks.join('');
 }
+/* ============= 兑换物品页（新增搜索框 + 过滤） ============= */
 function renderItemsExchange(){
-  return `<div id="listContainer_exchange">${renderItemsExchangeList()}</div>`;
+  return `<div class="search-box">
+    <input placeholder="搜索兑换物品名称..." value="${esc(searchState.exchange)}" oninput="onSearch('exchange', this.value)">
+  </div>
+  <div id="listContainer_exchange">${renderItemsExchangeList()}</div>`;
 }
 function renderItemsExchangeList(){
   const sorted = getSortedPools();
+  const kw = searchState.exchange.trim();
   const blocks = [];
   sorted.forEach(p=>{
     const typeData = ['female','male','building'].map(k => ({
       type: k,
-      gold: (p.exchange[k].gold || []).slice(),
-      color: (p.exchange[k].color || []).slice()
+      gold: (p.exchange[k].gold || []).filter(it => matchesSearch(it.name, kw)),
+      color: (p.exchange[k].color || []).filter(it => matchesSearch(it.name, kw))
     }));
     const typesWithItems = typeData.filter(td => td.gold.length > 0 || td.color.length > 0);
     if(typesWithItems.length === 0) return;
@@ -1401,14 +1409,14 @@ function renderItemsExchangeList(){
       const goldEntries = td.gold.map(it => {
         const cntSuffix = it.count > 1 ? ' · ×'+num(it.count) : '';
         return `<div class="item-entry gold ${it.marked?'marked':''}" data-dbl="ex-item" data-pool-id="${p.id}" data-type="${td.type}" data-quality="gold" data-item-id="${it.id}">
-          <span class="item-entry-name">${esc(it.name)}</span>
+          <span class="item-entry-name">${highlightText(it.name, kw)}</span>
           <span class="item-entry-count">${num(it.cost)}票根${cntSuffix}</span>
         </div>`;
       }).join('');
       const colorEntries = td.color.map(it => {
         const cntSuffix = it.count > 1 ? ' · ×'+num(it.count) : '';
         return `<div class="item-entry color ${it.marked?'marked':''}" data-dbl="ex-item" data-pool-id="${p.id}" data-type="${td.type}" data-quality="color" data-item-id="${it.id}">
-          <span class="item-entry-name">${esc(it.name)}</span>
+          <span class="item-entry-name">${highlightText(it.name, kw)}</span>
           <span class="item-entry-count">${num(it.cost)}票根${cntSuffix}</span>
         </div>`;
       }).join('');
@@ -1418,7 +1426,11 @@ function renderItemsExchangeList(){
                      typesWithItems.length === 2 ? 'three-cols two-cols' : 'three-cols';
     blocks.push(`<div class="pool-summary-block">${header}<div class="${colsClass}">${cols}</div></div>`);
   });
-  if(blocks.length === 0) return '<div class="mark-empty">还没有兑换物品。去「票根记录 → 票根登记」登记兑换物品吧～</div>';
+  if(blocks.length === 0){
+    return kw
+      ? '<div class="mark-empty">没有匹配的兑换物品</div>'
+      : '<div class="mark-empty">还没有兑换物品。去「票根记录 → 票根登记」登记兑换物品吧～</div>';
+  }
   return blocks.join('');
 }
 function renderItemsMarks(){
@@ -1676,7 +1688,7 @@ function renderRegisterPoolCard(p){
     const addRow = `<div class="ex-add-row">
       <div class="autocomplete-wrap">
         <input class="ex-name-inp" id="exName_${p.id}_${q}" placeholder="${QUA_NAMES[q]}物品名称" autocomplete="off"
-          oninput="onExSuggestInput('${p.id}','${q}',this.value)"
+          oninput="onExSuggestInput('${p.id}','${t}','${q}',this.value)"
           onkeydown="if(event.key==='Escape')hideExSuggestions('${p.id}','${q}')"
           onblur="scheduleHideExSuggestions('${p.id}','${q}')">
         <div id="exSuggest_${p.id}_${q}" class="suggest-list"></div>
