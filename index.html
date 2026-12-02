@@ -47,6 +47,14 @@ button.small { padding: 4px 10px; font-size: 13px; border-radius: 6px; }
 input, select { border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 14px; font-family: inherit; color: var(--text); background: #fff; outline: none; transition: .15s; }
 input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(119,162,243,0.2); }
 input[type=number] { width: 90px; }
+/* 搜索关键词高亮（橙色） */
+mark.search-hit {
+  background: #FFE0B2 !important;
+  color: #E65100 !important;
+  padding: 1px 2px;
+  border-radius: 3px;
+  font-weight: 700;
+}
 .sticky-top {
   position: sticky;
   top: 0;
@@ -150,9 +158,55 @@ input[type=number] { width: 90px; }
 .item-row .controls { display: flex; align-items: center; gap: 6px; }
 .item-row .cnt { min-width: 22px; text-align: center; font-weight: 600; font-size: 14px; }
 .item-row .controls button { padding: 3px 9px; font-size: 13px; border-radius: 6px; }
+/* 添加物品：输入框 + 自动补全下拉 */
 .add-row { display: flex; gap: 8px; margin-top: 10px; }
-.add-row input { flex: 1; }
 .add-row button { white-space: nowrap; }
+.autocomplete-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.autocomplete-wrap input { width: 100%; }
+.suggest-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(119,162,243,0.18);
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 50;
+  display: none;
+}
+.suggest-list.show { display: block; }
+.suggest-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background .12s;
+  touch-action: manipulation;
+}
+.suggest-item:hover { background: var(--primary-light); }
+.suggest-item + .suggest-item { border-top: 1px solid #F0F3F8; }
+.suggest-name { flex: 1; word-break: break-all; }
+.suggest-item.gold .suggest-name { color: var(--gold-dark); font-weight: 600; }
+.suggest-item.color .suggest-name { color: var(--color-blue); font-weight: 600; }
+.suggest-source {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: #F0F4F6;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
 .search-box { margin-bottom: 12px; }
 .search-box input { width: 100%; padding: 10px 14px; font-size: 14px; border-radius: 10px; }
 .items-summary {
@@ -334,6 +388,7 @@ input[type=number] { width: 90px; }
   .wait-form-row input, .wait-form-row select { width: 100%; }
   .type-stat-line { grid-template-columns: 2.6em 3.4em minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 3px; padding: 4px 6px; }
   .dr-row input { width: 48px; }
+  .suggest-item { padding: 10px 12px; font-size: 14px; }
 }
 </style>
 </head>
@@ -352,6 +407,103 @@ function fmt2(v){
   if(s.endsWith('0')) return s.slice(0, -1);
   return s;
 }
+/* ================= 高亮搜索关键词 ================= */
+function highlightText(text, query){
+  if(!query) return esc(text);
+  const str = String(text);
+  const lowerStr = str.toLowerCase();
+  const lowerQuery = String(query).toLowerCase();
+  if(!lowerQuery) return esc(str);
+  let result = '';
+  let lastEnd = 0;
+  let pos = lowerStr.indexOf(lowerQuery);
+  if(pos === -1) return esc(str);
+  while(pos !== -1){
+    result += esc(str.slice(lastEnd, pos));
+    result += '<mark class="search-hit">' + esc(str.slice(pos, pos + lowerQuery.length)) + '</mark>';
+    lastEnd = pos + lowerQuery.length;
+    pos = lowerStr.indexOf(lowerQuery, lastEnd);
+  }
+  result += esc(str.slice(lastEnd));
+  return result;
+}
+/* ================= 物品名称自动补全 ================= */
+window._suggestCache = { gold: [], color: [] };
+function getItemSuggestions(currentPoolId, type, quality, query){
+  const seen = new Set();
+  const result = [];
+  const q = query.toLowerCase();
+  const currentPool = getPoolById(currentPoolId);
+  if(currentPool){
+    currentPool.types[type].items.filter(it => it.quality === quality).forEach(it => {
+      if(!q || it.name.toLowerCase().includes(q)){
+        if(!seen.has(it.name)){
+          seen.add(it.name);
+          result.push({ name: it.name, source: 'current' });
+        }
+      }
+    });
+  }
+  getSortedPools().forEach(p => {
+    if(p.id === currentPoolId) return;
+    p.types[type].items.filter(it => it.quality === quality).forEach(it => {
+      if(!q || it.name.toLowerCase().includes(q)){
+        if(!seen.has(it.name)){
+          seen.add(it.name);
+          result.push({ name: it.name, source: 'other', poolName: p.name });
+        }
+      }
+    });
+  });
+  return result.slice(0, 15);
+}
+function onSuggestInput(quality, value){
+  const container = document.getElementById('suggest' + (quality === 'gold' ? 'Gold' : 'Color'));
+  if(!container) return;
+  const p = getCurrentPool(); if(!p) return;
+  const query = value.trim();
+  if(!query){
+    container.innerHTML = '';
+    container.classList.remove('show');
+    window._suggestCache[quality] = [];
+    return;
+  }
+  const suggestions = getItemSuggestions(p.id, currentType, quality, query);
+  window._suggestCache[quality] = suggestions;
+  if(suggestions.length === 0){
+    container.innerHTML = '';
+    container.classList.remove('show');
+    return;
+  }
+  container.innerHTML = suggestions.map((s, i) =>
+    `<div class="suggest-item ${quality}" onpointerdown="event.preventDefault();applySuggestion('${quality}', ${i})">
+      <span class="suggest-name">${highlightText(s.name, query)}</span>
+      <span class="suggest-source">${s.source === 'current' ? '本期' : esc(s.poolName)}</span>
+    </div>`
+  ).join('');
+  container.classList.add('show');
+}
+function applySuggestion(quality, idx){
+  const list = window._suggestCache[quality];
+  if(!list || !list[idx]) return;
+  const inputId = quality === 'gold' ? 'addGoldInput' : 'addColorInput';
+  const inp = document.getElementById(inputId);
+  if(!inp) return;
+  inp.value = list[idx].name;
+  hideSuggestions(quality);
+  addItem(quality);
+}
+function hideSuggestions(quality){
+  const container = document.getElementById('suggest' + (quality === 'gold' ? 'Gold' : 'Color'));
+  if(container){
+    container.innerHTML = '';
+    container.classList.remove('show');
+  }
+  window._suggestCache[quality] = [];
+}
+function scheduleHideSuggestions(quality){
+  setTimeout(() => hideSuggestions(quality), 180);
+}
 const debounceTimers = {};
 function debouncedUpdate(key, fn, delay=400){
   if(debounceTimers[key]) clearTimeout(debounceTimers[key]);
@@ -369,7 +521,6 @@ function toggleCollapse(section, id){
   collapsedState[section][id] = !isCollapsed(section, id);
   const y = window.scrollY; render(); window.scrollTo(0, y);
 }
-/* 等待返场表单展开状态 */
 let waitFormOpen = false;
 function toggleWaitForm(){
   waitFormOpen = !waitFormOpen;
@@ -989,7 +1140,13 @@ function renderStatsTab(p){
       <h3>金色品质 <span class="q-stat">${gs.total}金，${gs.repeat}重复金</span></h3>
       ${renderItemRows(goldItems,'gold')}
       <div class="add-row">
-        <input id="addGoldInput" placeholder="输入金色物品名称，回车或点添加" onkeydown="if(event.key==='Enter')addItem('gold')">
+        <div class="autocomplete-wrap">
+          <input id="addGoldInput" placeholder="输入金色物品名称，回车或点添加" autocomplete="off"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addItem('gold')}else if(event.key==='Escape')hideSuggestions('gold')"
+            oninput="onSuggestInput('gold', this.value)"
+            onblur="scheduleHideSuggestions('gold')">
+          <div id="suggestGold" class="suggest-list"></div>
+        </div>
         <button onclick="addItem('gold')">添加金色物品</button>
       </div>
     </div>
@@ -997,7 +1154,13 @@ function renderStatsTab(p){
       <h3>彩色品质 <span class="q-stat">${cs.total}彩，${cs.repeat}重复彩</span></h3>
       ${renderItemRows(colorItems,'color')}
       <div class="add-row">
-        <input id="addColorInput" placeholder="输入彩色物品名称，回车或点添加" onkeydown="if(event.key==='Enter')addItem('color')">
+        <div class="autocomplete-wrap">
+          <input id="addColorInput" placeholder="输入彩色物品名称，回车或点添加" autocomplete="off"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();addItem('color')}else if(event.key==='Escape')hideSuggestions('color')"
+            oninput="onSuggestInput('color', this.value)"
+            onblur="scheduleHideSuggestions('color')">
+          <div id="suggestColor" class="suggest-list"></div>
+        </div>
         <button onclick="addItem('color')">添加彩色物品</button>
       </div>
     </div>
@@ -1078,14 +1241,14 @@ function renderItemsAcquireList(){
       const goldEntries = goldItems.map(it=>{
         const cntText = it.count>1 ? '×'+it.count : '×1';
         return `<div class="item-entry gold ${it.marked?'marked':''}" data-dbl="item" data-pool-id="${p.id}" data-type="${k}" data-item-id="${it.id}">
-          <span class="item-entry-name">${esc(it.name)}</span>
+          <span class="item-entry-name">${highlightText(it.name, kw)}</span>
           <span class="item-entry-count">${cntText}</span>
         </div>`;
       }).join('');
       const colorEntries = colorItems.map(it=>{
         const cntText = it.count>1 ? '×'+it.count : '×1';
         return `<div class="item-entry color ${it.marked?'marked':''}" data-dbl="item" data-pool-id="${p.id}" data-type="${k}" data-item-id="${it.id}">
-          <span class="item-entry-name">${esc(it.name)}</span>
+          <span class="item-entry-name">${highlightText(it.name, kw)}</span>
           <span class="item-entry-count">${cntText}</span>
         </div>`;
       }).join('');
@@ -1194,11 +1357,11 @@ function renderItemsMarksList(){
         if(t.markedAll) tags += `<span class="mark-tag" data-dbl="type" data-pool-id="${p.id}" data-type="${k}">清空奖池</span>`;
         markedItems.forEach(it=>{
           const cls = it.quality === 'gold' ? 'gold' : 'color';
-          tags += `<span class="mark-item-tag ${cls}" data-dbl="item" data-pool-id="${p.id}" data-type="${k}" data-item-id="${it.id}">${esc(it.name)}</span>`;
+          tags += `<span class="mark-item-tag ${cls}" data-dbl="item" data-pool-id="${p.id}" data-type="${k}" data-item-id="${it.id}">${highlightText(it.name, kw)}</span>`;
         });
         markedEx.forEach(it=>{
           const cls = it.quality === 'gold' ? 'gold' : 'color';
-          tags += `<span class="mark-item-tag ${cls}" data-dbl="ex-item" data-pool-id="${p.id}" data-type="${k}" data-quality="${it.quality}" data-item-id="${it.id}">${esc(it.name)}</span>`;
+          tags += `<span class="mark-item-tag ${cls}" data-dbl="ex-item" data-pool-id="${p.id}" data-type="${k}" data-quality="${it.quality}" data-item-id="${it.id}">${highlightText(it.name, kw)}</span>`;
         });
         lines.push(`<div class="mark-type-row"><span class="mark-type-name">${TAB_NAMES[k]}</span>${tags}</div>`);
       }
@@ -1249,7 +1412,7 @@ function renderItemsWaitList(){
     if(!list || list.length===0) return;
     const items = list.map(w=>`<div class="wait-item ${w.obtained?'obtained':''}" data-dbl="wait" data-wait-id="${w.id}">
       <span class="wait-type">${TAB_NAMES[w.type]||'未知'}</span>
-      <span class="wait-name">${esc(w.name)}</span>
+      <span class="wait-name">${highlightText(w.name, kw)}</span>
       <button class="ghost small wait-del" onclick="event.stopPropagation();delWaitItem('${w.id}')">删除</button>
     </div>`).join('');
     groups.push(`<div class="wait-pool-block"><h3>${esc(p.name)}</h3>${items}</div>`);
@@ -1258,7 +1421,7 @@ function renderItemsWaitList(){
   if(orphan.length>0){
     const items = orphan.map(w=>`<div class="wait-item ${w.obtained?'obtained':''}" data-dbl="wait" data-wait-id="${w.id}">
       <span class="wait-type">${TAB_NAMES[w.type]||'未知'}</span>
-      <span class="wait-name">${esc(w.name)}（奖池已删除）</span>
+      <span class="wait-name">${highlightText(w.name, kw)}（奖池已删除）</span>
       <button class="ghost small wait-del" onclick="event.stopPropagation();delWaitItem('${w.id}')">删除</button>
     </div>`).join('');
     groups.push(`<div class="wait-pool-block"><h3>已删除奖池</h3>${items}</div>`);
