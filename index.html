@@ -7,7 +7,8 @@
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
-  --bg: #D9E4F9;
+  --bg-top: #F0F5FE;
+  --bg-bottom: #D9E4F9;
   --primary: #77A2F3;
   --primary-dark: #5A8AE0;
   --primary-light: #EEF3FD;
@@ -24,7 +25,8 @@
 }
 body {
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-  background: var(--bg);
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  background-attachment: fixed;
   min-height: 100vh; color: var(--text); padding: 16px;
 }
 #app { max-width: 1080px; margin: 0 auto; }
@@ -46,12 +48,10 @@ input, select {
 }
 input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(119,162,243,0.2); }
 input[type=number] { width: 90px; }
-/* 标题 */
 .app-title {
   text-align: center; font-size: 22px; font-weight: 700;
   color: var(--primary-dark); margin-bottom: 14px; letter-spacing: 1px;
 }
-/* 主导航 */
 .app-header {
   background: var(--card); border-radius: 16px; padding: 12px 16px;
   margin-bottom: 14px; box-shadow: 0 2px 12px rgba(119,162,243,0.12);
@@ -66,26 +66,19 @@ input[type=number] { width: 90px; }
 .nav-btn.active { background: var(--primary); color: #fff; }
 .nav-btn.ghost { background: #f5f6fa; color: #666; }
 .nav-btn.ghost:hover { background: #eee; }
-/* 子标签 */
 .sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
 .sub-tabs button {
   flex: 1; background: var(--card); color: var(--text-muted); padding: 11px; font-size: 14px;
   border-radius: 12px; box-shadow: 0 2px 8px rgba(119,162,243,0.08); font-weight: 500;
 }
 .sub-tabs button.active { background: var(--primary); color: #fff; }
-/* 票根记录页 sticky 顶部 */
 .sticky-top {
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  background: var(--bg);
-  padding-top: 4px;
-  padding-bottom: 4px;
-  margin-bottom: 8px;
+  position: sticky; top: 0; z-index: 30;
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+  padding-top: 4px; padding-bottom: 4px; margin-bottom: 8px;
 }
 .sticky-top .app-header { margin-bottom: 8px; }
 .sticky-top .sub-tabs { margin-bottom: 0; }
-/* 抽取详情列表 */
 .new-pool-btn { width: 100%; padding: 12px; font-size: 15px; margin-bottom: 14px; }
 .pool-list { display: flex; flex-direction: column; gap: 12px; }
 .pool-card {
@@ -98,13 +91,13 @@ input[type=number] { width: 90px; }
 .pool-stats { font-size: 13px; color: var(--text-muted); display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
 .pool-stats b { color: var(--primary-dark); font-weight: 700; }
 .type-stat-list { display: flex; flex-direction: column; gap: 4px; }
-/* ★ 抽取统计行：缩短间距 + 三处右对齐 */
+/* 字体恢复 12.5px，保留间距/对齐修复 */
 .type-stat-line {
   display: grid;
   grid-template-columns: 2.8em 3.6em minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
   gap: 4px;
   align-items: center;
-  font-size: 12px;
+  font-size: 12.5px;
   padding: 5px 8px;
   background: var(--primary-light);
   border-radius: 6px;
@@ -125,14 +118,9 @@ input[type=number] { width: 90px; }
 }
 .type-stat-line .ts-gold { color: var(--gold-dark); font-weight: 600; }
 .type-stat-line .ts-color { color: var(--color-blue); font-weight: 600; }
-.type-stat-line .ts-avg {
-  color: var(--text-muted);
-  font-size: 11.5px;
-}
-/* 淡色重复0 */
+.type-stat-line .ts-avg { color: var(--text-muted); }
 .repeat-zero { opacity: 0.35; }
 .empty { text-align: center; color: var(--text-muted); padding: 60px 20px; font-size: 15px; }
-/* 详情页 */
 .detail-topbar {
   display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   background: var(--card); border-radius: 16px; padding: 12px 16px;
@@ -148,7 +136,6 @@ input[type=number] { width: 90px; }
 .ov-item .val { font-size: 20px; font-weight: 700; color: var(--primary-dark); margin-top: 2px; }
 .ov-item .val input { width: 100px; font-size: 16px; font-weight: 600; color: var(--primary-dark); }
 .type-summary-list { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; border-top: 1px dashed var(--border); }
-/* 统计输入 */
 .type-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
 .type-tabs button {
   flex: 1; background: var(--card); color: var(--text-muted); padding: 11px; font-size: 14px;
@@ -187,7 +174,8 @@ input[type=number] { width: 90px; }
 .add-row { display: flex; gap: 8px; margin-top: 10px; }
 .add-row input { flex: 1; }
 .add-row button { white-space: nowrap; }
-/* 物品总览 */
+.search-box { margin-bottom: 12px; }
+.search-box input { width: 100%; padding: 10px 14px; font-size: 14px; border-radius: 10px; }
 .items-summary {
   background: var(--card); border-radius: 16px; padding: 16px 18px;
   box-shadow: 0 2px 10px rgba(119,162,243,0.10); margin-bottom: 12px;
@@ -202,7 +190,13 @@ input[type=number] { width: 90px; }
 .pool-summary-block h3 {
   font-size: 16px; color: var(--primary-dark); margin-bottom: 8px;
   padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
 }
+.collapse-header {
+  cursor: pointer; user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.collapse-arrow { font-size: 12px; color: var(--text-muted); }
 .pool-summary-meta {
   display: flex; gap: 16px; flex-wrap: wrap;
   font-size: 13px; color: var(--text-muted); margin-bottom: 12px;
@@ -244,7 +238,6 @@ input[type=number] { width: 90px; }
 .item-entry.marked .item-entry-name { color: var(--mark-red) !important; }
 .item-entry-count { color: var(--text-muted); font-size: 11.5px; white-space: nowrap; }
 .no-items { color: #BBB; font-size: 12px; padding: 4px; }
-/* 标记物品页 */
 .mark-pool-block {
   background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
   box-shadow: 0 2px 10px rgba(119,162,243,0.10);
@@ -272,7 +265,6 @@ input[type=number] { width: 90px; }
   touch-action: manipulation;
 }
 .mark-empty { color: #BBB; font-size: 13px; padding: 20px; text-align: center; }
-/* 等待返场页 */
 .wait-add-form {
   background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
   box-shadow: 0 2px 10px rgba(119,162,243,0.10);
@@ -302,11 +294,8 @@ input[type=number] { width: 90px; }
 }
 .wait-item .wait-name { font-size: 14px; color: #333; flex: 1; }
 .wait-item .wait-del { font-size: 12px; }
-.wait-item.obtained .wait-name {
-  text-decoration: line-through; color: #AAA;
-}
+.wait-item.obtained .wait-name { text-decoration: line-through; color: #AAA; }
 .wait-item.obtained .wait-type { opacity: 0.5; }
-/* 票根详情 */
 .current-tickets-card {
   background: linear-gradient(135deg, #77A2F3, #5A8AE0); border-radius: 16px;
   padding: 20px; margin-bottom: 12px; color: #fff;
@@ -319,8 +308,11 @@ input[type=number] { width: 90px; }
   box-shadow: 0 2px 10px rgba(119,162,243,0.10);
 }
 .ticket-list-block h3 {
-  font-size: 15px; color: var(--primary-dark); margin-bottom: 10px;
-  padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  font-size: 15px; color: var(--primary-dark);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+}
+.ticket-list-block.expanded h3 {
+  margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
 }
 .ticket-data-row {
   display: flex; gap: 14px; flex-wrap: wrap; align-items: center;
@@ -329,17 +321,33 @@ input[type=number] { width: 90px; }
 .ticket-data-row span { display: flex; align-items: center; gap: 4px; }
 .ticket-data-row b { color: var(--primary-dark); font-size: 15px; }
 .ticket-data-row .remaining b { color: #2E7D32; font-size: 16px; }
-/* 票根登记 */
 .reg-pool-card {
   background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
   box-shadow: 0 2px 10px rgba(119,162,243,0.10);
 }
 .reg-pool-card h3 {
-  font-size: 16px; color: var(--primary-dark); margin-bottom: 10px;
-  padding-bottom: 8px; border-bottom: 1px solid var(--border);
-  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
+  font-size: 16px; color: var(--primary-dark);
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.reg-pool-card.expanded h3 {
+  margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
 }
 .reg-pool-card h3 .reg-total { font-size: 13px; color: var(--exchange-blue); font-weight: 600; }
+.ticket-inputs {
+  padding: 12px 0; margin-bottom: 12px;
+  border-bottom: 1px dashed var(--border);
+}
+.tk-row {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  font-size: 14px; color: var(--text-muted); margin-bottom: 8px;
+}
+.tk-row:last-child { margin-bottom: 0; }
+.tk-row input[type=number] { width: 110px; }
+.tk-readonly {
+  background: var(--primary-light); color: var(--primary-dark);
+  font-weight: 600; padding: 5px 10px; border-radius: 6px; font-size: 13px;
+}
+.tk-hint-inline { font-size: 12px; color: var(--text-muted); }
 .ex-type-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
 .ex-type-tabs button {
   flex: 1; background: #F5F8FE; color: var(--text-muted); padding: 8px; font-size: 13px;
@@ -386,6 +394,15 @@ input[type=number] { width: 90px; }
   font-size: 13px; color: var(--text);
 }
 .ex-summary strong { color: var(--exchange-blue); font-size: 16px; }
+/* 图表 */
+.chart-block {
+  background: var(--card); border-radius: 16px; padding: 16px 18px;
+  box-shadow: 0 2px 10px rgba(119,162,243,0.10); margin-bottom: 12px;
+}
+.chart-block h3 {
+  font-size: 15px; color: var(--primary-dark); margin-bottom: 12px;
+}
+.chart-block svg { width: 100%; height: auto; display: block; }
 @media (max-width: 768px) {
   .three-cols { grid-template-columns: 1fr; }
   .add-row { flex-direction: column; }
@@ -393,15 +410,11 @@ input[type=number] { width: 90px; }
   .ex-add-row input { width: 100% !important; }
   .wait-form-row { flex-direction: column; }
   .wait-form-row input, .wait-form-row select { width: 100%; }
-  /* 手机端：进一步缩小字号 + 间距，防止 X抽/稀有 溢出 */
   .type-stat-line {
     grid-template-columns: 2.6em 3.4em minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
-    font-size: 11px;
     gap: 3px;
     padding: 4px 6px;
   }
-  .type-stat-line .ts-avg { font-size: 10.5px; }
-  .type-stat-line > span { line-height: 1.25; }
 }
 </style>
 </head>
@@ -419,6 +432,40 @@ function fmt2(v){
   const s = Number(v).toFixed(2);
   if(s.endsWith('.00')) return s.slice(0, -3);
   return s;
+}
+/* ================= 防抖 ================= */
+const debounceTimers = {};
+function debouncedUpdate(key, fn, delay=400){
+  if(debounceTimers[key]) clearTimeout(debounceTimers[key]);
+  debounceTimers[key] = setTimeout(()=>{
+    fn();
+    debounceTimers[key] = null;
+  }, delay);
+}
+/* ================= 折叠 & 搜索状态 ================= */
+const collapsedState = { acquire:{}, ticketsDetail:{}, ticketsRegister:{} };
+function isCollapsed(section, id){
+  if(collapsedState[section][id] === undefined) return true;
+  return collapsedState[section][id];
+}
+function toggleCollapse(section, id){
+  collapsedState[section][id] = !isCollapsed(section, id);
+  const y = window.scrollY;
+  render();
+  window.scrollTo(0, y);
+}
+const searchState = { acquire:'', marks:'', wait:'' };
+function onSearch(section, val){
+  searchState[section] = val;
+  const container = document.getElementById('listContainer_' + section);
+  if(!container) return;
+  if(section === 'acquire') container.innerHTML = renderItemsAcquireList();
+  else if(section === 'marks') container.innerHTML = renderItemsMarksList();
+  else if(section === 'wait') container.innerHTML = renderItemsWaitList();
+}
+function matchesSearch(name, kw){
+  if(!kw) return true;
+  return String(name).toLowerCase().includes(kw.toLowerCase());
 }
 /* ================= 状态 ================= */
 let state = { pools: [], waitlist: [] };
@@ -548,27 +595,21 @@ function getSortedPools(){
   return [...withNum, ...withoutNum].map(x=>x.pool);
 }
 function getPoolById(id){ return state.pools.find(p=>p.id===id); }
-/* ================= 抽取统计行 ================= */
+/* ================= 统计行 ================= */
 function renderTypeStatLine(pool, key){
   const s = typeStats(pool, key);
   if(s.draws <= 0) return '';
   let goldHtml = '';
   if(s.gold.total > 0){
     goldHtml = '金' + s.gold.total;
-    if(s.gold.repeat > 0){
-      goldHtml += '·重' + s.gold.repeat;
-    }else{
-      goldHtml += '<span class="repeat-zero">·重0</span>';
-    }
+    if(s.gold.repeat > 0) goldHtml += '·重' + s.gold.repeat;
+    else goldHtml += '<span class="repeat-zero">·重0</span>';
   }
   let colorHtml = '';
   if(s.color.total > 0){
     colorHtml = '彩' + s.color.total;
-    if(s.color.repeat > 0){
-      colorHtml += '·重' + s.color.repeat;
-    }else{
-      colorHtml += '<span class="repeat-zero">·重0</span>';
-    }
+    if(s.color.repeat > 0) colorHtml += '·重' + s.color.repeat;
+    else colorHtml += '<span class="repeat-zero">·重0</span>';
   }
   const rareTotal = s.gold.total + s.color.total;
   const avg = rareTotal > 0 ? fmt2(s.draws / rareTotal) + '抽/稀有' : '—';
@@ -618,26 +659,54 @@ function deletePool(){
   navigateTo({ view:'list' });
 }
 function getCurrentPool(){ return state.pools.find(p=>p.id===currentView.poolId); }
+/* 防抖版输入处理 */
 function setCost(v){
   const p = getCurrentPool(); if(!p) return;
-  p.cost = num(v); saveState(); updateDetailComputed();
+  p.cost = num(v);
+  debouncedUpdate('cost', ()=>{ saveState(); updateDetailComputed(); });
 }
 function setDraws(v){
   const p = getCurrentPool(); if(!p) return;
-  p.types[currentType].draws = num(v); saveState(); updateDetailComputed();
+  p.types[currentType].draws = num(v);
+  debouncedUpdate('draws', ()=>{ saveState(); updateDetailComputed(); });
 }
 function switchType(t){ currentType = t; render(); }
 function setInitialTicketBefore(v){
   if(state.pools.length===0) return;
   state.pools[0].ticketBefore = num(v);
-  recalcTickets(); saveState();
+  debouncedUpdate('initTicket', ()=>{
+    recalcTickets(); saveState(); updateTicketBeforeDisplays();
+  });
 }
-function setTicketGained(v){
-  const p = getCurrentPool(); if(!p) return;
+function setTicketGained(poolId, v){
+  const p = getPoolById(poolId); if(!p) return;
   p.ticketGained = num(v);
-  recalcTickets(); saveState();
+  debouncedUpdate('ticketGained_'+poolId, ()=>{
+    recalcTickets(); saveState(); updateTicketBeforeDisplays();
+  });
 }
-/* 物品 */
+function setFuzzyCost(poolId, v){
+  const p = getPoolById(poolId); if(!p) return;
+  p.fuzzyCost = num(v);
+  debouncedUpdate('fuzzy_'+poolId, ()=>{
+    recalcTickets(); saveState(); updateRegSummary(poolId); updateTicketBeforeDisplays();
+  });
+}
+function editExCost(poolId, type, q, id, v){
+  const p = getPoolById(poolId); if(!p) return;
+  const it = p.exchange[type][q].find(i=>i.id===id); if(!it) return;
+  it.cost = num(v);
+  debouncedUpdate('exCost_'+poolId+'_'+id, ()=>{
+    recalcTickets(); saveState(); updateRegSummary(poolId); updateTicketBeforeDisplays();
+  });
+}
+function updateTicketBeforeDisplays(){
+  state.pools.forEach(p=>{
+    const el = document.getElementById('ticketBefore_' + p.id);
+    if(el) el.textContent = num(p.ticketBefore) + ' 票根';
+  });
+}
+/* 物品操作 */
 function addItem(q){
   const p = getCurrentPool(); if(!p) return;
   const inputId = q==='gold' ? 'addGoldInput' : 'addColorInput';
@@ -670,7 +739,7 @@ function delItem(id){
   p.types[currentType].items = p.types[currentType].items.filter(i=>i.id!==id);
   saveState(); render();
 }
-/* 兑换物品（票根登记） */
+/* 兑换物品 */
 function getExType(poolId){ return exTypeByPool[poolId] || 'female'; }
 function switchExType(poolId, t){ exTypeByPool[poolId] = t; render(); }
 function addExItem(poolId, q){
@@ -689,11 +758,6 @@ function addExItem(poolId, q){
   else list.unshift({ id:genId(), name, cost, count: t==='building'?count:1 });
   recalcTickets(); saveState(); render();
 }
-function editExCost(poolId, type, q, id, v){
-  const p = getPoolById(poolId); if(!p) return;
-  const it = p.exchange[type][q].find(i=>i.id===id); if(!it) return;
-  it.cost = num(v); recalcTickets(); saveState(); updateRegSummary(poolId);
-}
 function editExCount(poolId, type, q, id, v){
   const p = getPoolById(poolId); if(!p) return;
   const it = p.exchange[type][q].find(i=>i.id===id); if(!it) return;
@@ -710,10 +774,6 @@ function setFuzzyEnabled(poolId, v){
   const p = getPoolById(poolId); if(!p) return;
   p.fuzzyEnabled = !!v; recalcTickets(); saveState(); render();
 }
-function setFuzzyCost(poolId, v){
-  const p = getPoolById(poolId); if(!p) return;
-  p.fuzzyCost = num(v); recalcTickets(); saveState(); updateRegSummary(poolId);
-}
 function updateRegSummary(poolId){
   const el = document.getElementById('regSummary_'+poolId);
   const p = getPoolById(poolId); if(!el || !p) return;
@@ -721,7 +781,7 @@ function updateRegSummary(poolId){
   const titleEl = document.getElementById('regTotal_'+poolId);
   if(titleEl) titleEl.textContent = '兑换总消耗 ' + poolExchangeTotal(p) + ' 票根';
 }
-/* ================= 标记 ================= */
+/* 标记 */
 function toggleItemMark(poolId, type, itemId){
   const p = getPoolById(poolId); if(!p) return;
   const it = p.types[type].items.find(i=>i.id===itemId); if(!it) return;
@@ -731,7 +791,7 @@ function toggleTypeMark(poolId, type){
   const p = getPoolById(poolId); if(!p) return;
   p.types[type].markedAll = !p.types[type].markedAll; saveState(); render();
 }
-/* ================= 等待返场 ================= */
+/* 等待返场 */
 function addWaitItem(){
   const poolSel = document.getElementById('waitPoolSelect');
   const typeSel = document.getElementById('waitTypeSelect');
@@ -789,7 +849,6 @@ function importData(){
   };
   input.click();
 }
-/* 文本导出：只复制到剪切板 */
 function fallbackCopy(text){
   const textarea = document.createElement('textarea');
   textarea.value = text;
@@ -849,16 +908,150 @@ function exportText(){
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(text).then(()=>{
       alert('已复制到剪切板！');
-    }).catch(()=>{
-      fallbackCopy(text);
-    });
+    }).catch(()=>{ fallbackCopy(text); });
   }else{
     fallbackCopy(text);
   }
 }
+/* 导出图片 */
+function exportAsImage(){
+  if(currentView.view !== 'detail'){
+    alert('请先打开「抽取详情」里的具体奖池，再导出图片。');
+    return;
+  }
+  const p = getCurrentPool(); if(!p) return;
+  const d = totalDraws(p);
+  const pd = perDrawCost(p);
+  const rareTotal = poolRareTotal(p);
+  const avgRare = rareTotal > 0 ? d / rareTotal : null;
+  const rareItems = [];
+  ['female','male','building'].forEach(k=>{
+    ['gold','color'].forEach(q=>{
+      p.types[k].items.filter(i=>i.quality===q).forEach(it=>{
+        rareItems.push({ type:k, quality:q, name:it.name, count:it.count });
+      });
+    });
+  });
+  const W = 640;
+  const DPR = 2;
+  const pad = 28;
+  let H = pad * 2 + 40 + 36 + 30 + 90 + (24 * 3 + 20) + 30 + 30;
+  if(rareItems.length === 0){
+    H += 30;
+  } else {
+    let pt = null, pq = null;
+    rareItems.forEach(it => {
+      if(it.type !== pt || it.quality !== pq){ H += 26; pt = it.type; pq = it.quality; }
+      H += 24;
+    });
+  }
+  H += 30;
+  const canvas = document.createElement('canvas');
+  canvas.width = W * DPR;
+  canvas.height = H * DPR;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(DPR, DPR);
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, '#F0F5FE');
+  grad.addColorStop(1, '#D9E4F9');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+  const fontSans = '-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+  let y = pad;
+  ctx.font = `12px ${fontSans}`;
+  ctx.fillStyle = '#7A8BA8';
+  ctx.textAlign = 'center';
+  ctx.fillText('心动小镇 · 展演详情', W/2, y + 14);
+  y += 40;
+  ctx.font = `bold 22px ${fontSans}`;
+  ctx.fillStyle = '#5A8AE0';
+  ctx.fillText(p.name, W/2, y + 24);
+  y += 36;
+  ctx.strokeStyle = '#DFE7F5';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  y += 20;
+  const stats = [
+    { label:'总抽数', value:String(d) },
+    { label:'总花费', value:'¥' + num(p.cost) },
+    { label:'每抽金额', value: pd !== null ? '¥' + fmt2(pd) : '—' },
+    { label:'抽/稀有', value: avgRare !== null ? fmt2(avgRare) : '—' }
+  ];
+  const statW = (W - pad * 2) / 4;
+  stats.forEach((s, i) => {
+    const x = pad + i * statW + statW / 2;
+    ctx.font = `12px ${fontSans}`;
+    ctx.fillStyle = '#7A8BA8';
+    ctx.textAlign = 'center';
+    ctx.fillText(s.label, x, y + 14);
+    ctx.font = `bold 22px ${fontSans}`;
+    ctx.fillStyle = '#5A8AE0';
+    ctx.fillText(s.value, x, y + 44);
+  });
+  y += 70;
+  ['female','male','building'].forEach(k => {
+    const s = typeStats(p, k);
+    const rareT = s.gold.total + s.color.total;
+    const avgT = rareT > 0 ? fmt2(s.draws / rareT) : '—';
+    ctx.font = `13px ${fontSans}`;
+    ctx.fillStyle = '#333';
+    ctx.textAlign = 'left';
+    let text = `${TAB_NAMES[k]}  ${s.draws}抽`;
+    if(s.gold.total > 0) text += `  金${s.gold.total}`;
+    if(s.color.total > 0) text += `  彩${s.color.total}`;
+    if(rareT > 0) text += `  ${avgT}抽/稀有`;
+    ctx.fillText(text, pad + 10, y + 16);
+    y += 24;
+  });
+  y += 10;
+  ctx.strokeStyle = '#DFE7F5';
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  y += 20;
+  ctx.font = `bold 15px ${fontSans}`;
+  ctx.fillStyle = '#5A8AE0';
+  ctx.textAlign = 'left';
+  ctx.fillText('稀有物品', pad + 10, y + 16);
+  y += 30;
+  if(rareItems.length === 0){
+    ctx.font = `13px ${fontSans}`;
+    ctx.fillStyle = '#AAA';
+    ctx.fillText('无稀有物品', pad + 10, y + 16);
+    y += 24;
+  } else {
+    let pt = null, pq = null;
+    rareItems.forEach(it => {
+      if(it.type !== pt || it.quality !== pq){
+        const groupName = `${TAB_NAMES[it.type]} · ${it.quality === 'gold' ? '金色' : '彩色'}`;
+        ctx.font = `bold 13px ${fontSans}`;
+        ctx.fillStyle = it.quality === 'gold' ? '#B8940A' : '#465BDF';
+        ctx.fillText(groupName, pad + 10, y + 14);
+        y += 26;
+        pt = it.type; pq = it.quality;
+      }
+      ctx.font = `13px ${fontSans}`;
+      ctx.fillStyle = it.quality === 'gold' ? '#ECC73A' : '#465BDF';
+      ctx.fillText(it.name, pad + 24, y + 14);
+      ctx.fillStyle = '#7A8BA8';
+      ctx.textAlign = 'right';
+      ctx.fillText('×' + it.count, W - pad - 10, y + 14);
+      ctx.textAlign = 'left';
+      y += 24;
+    });
+  }
+  canvas.toBlob(blob => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = p.name + '_成绩.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 'image/png');
+}
 /* ================= 导航 ================= */
 function navigateTo(newState, push=true){
-  if(currentView.view==='list' || currentView.view==='items' || currentView.view==='tickets'){
+  if(currentView.view==='list' || currentView.view==='items' || currentView.view==='tickets' || currentView.view==='stats'){
     currentView.scrollY = window.scrollY;
   }
   if(newState.view === 'tickets'){
@@ -911,6 +1104,7 @@ function render(){
     if(currentView.view==='list') html += renderListView();
     else if(currentView.view==='items') html += renderItemsView();
     else if(currentView.view==='detail') html += renderDetailView();
+    else if(currentView.view==='stats') html += renderStatsView();
   }
   app.innerHTML = html;
 }
@@ -921,6 +1115,7 @@ function renderHeader(){
       <button class="nav-btn ${v==='list'?'active':''}" onclick="navigateTo({view:'list'})">抽取详情</button>
       <button class="nav-btn ${v==='items'?'active':''}" onclick="navigateTo({view:'items',subTab:'acquire'})">物品总览</button>
       <button class="nav-btn ${v==='tickets'?'active':''}" onclick="navigateTo({view:'tickets',subTab:'detail'})">票根记录</button>
+      <button class="nav-btn ${v==='stats'?'active':''}" onclick="navigateTo({view:'stats'})">数据统计</button>
     </div>
     <div class="nav-row">
       <button class="nav-btn ghost" onclick="exportData()">导出</button>
@@ -929,7 +1124,7 @@ function renderHeader(){
     </div>
   </div>`;
 }
-/* -------- 抽取详情列表 -------- */
+/* 抽取详情列表 */
 function renderListView(){
   const sorted = getSortedPools();
   let cards = '';
@@ -955,13 +1150,14 @@ function renderListView(){
     <div class="pool-list">${cards}</div>`;
 }
 function openPool(id){ navigateTo({ view:'detail', poolId:id }); }
-/* -------- 奖池详情 -------- */
+/* 奖池详情 */
 function renderDetailView(){
   const p = getCurrentPool();
   if(!p){ navigateTo({view:'list'}); return ''; }
   return `<div class="detail-topbar">
       <button class="ghost" onclick="navigateTo({view:'list'})">← 返回</button>
       <input class="pool-name-input" value="${esc(p.name)}" onchange="renamePool(this.value)">
+      <button class="ghost" onclick="exportAsImage()">导出图片</button>
       <button class="danger" onclick="deletePool()">删除奖池</button>
     </div>
     ${renderOverviewPanel(p)}
@@ -1038,7 +1234,7 @@ function renderItemRows(items, q){
     </div>`;
   }).join('');
 }
-/* -------- 物品总览 -------- */
+/* 物品总览 */
 function renderItemsView(){
   const sub = currentView.subTab || 'acquire';
   const tabs = `<div class="sub-tabs">
@@ -1070,27 +1266,40 @@ function switchSubTab(view, subTab){
 function renderItemsAcquire(){
   const sorted = getSortedPools();
   const totalCost = sorted.reduce((s,p)=>s+num(p.cost),0);
-  if(sorted.length===0){
-    return `<div class="items-summary"><span>全部奖池总花费：<span class="total-amount">¥0</span></span></div>
-      <div class="empty">还没有奖池，先去「抽取详情」新建一个吧～</div>`;
-  }
-  const blocks = sorted.map(p=>{
+  return `<div class="items-summary">
+    <span>全部奖池总花费：<span class="total-amount">¥${totalCost}</span></span>
+    <span style="margin-left:auto;">共 ${sorted.length} 期奖池</span>
+  </div>
+  <div class="search-box">
+    <input placeholder="搜索物品名称..." value="${esc(searchState.acquire)}" oninput="onSearch('acquire', this.value)">
+  </div>
+  <div id="listContainer_acquire">${renderItemsAcquireList()}</div>`;
+}
+function renderItemsAcquireList(){
+  const sorted = getSortedPools();
+  const kw = searchState.acquire.trim();
+  const blocks = [];
+  sorted.forEach(p=>{
     const d = totalDraws(p);
-    const cols = ['female','male','building'].map(k=>{
+    const collapsed = isCollapsed('acquire', p.id);
+    // 先判断是否有匹配物品
+    let hasMatch = !kw;
+    const typeCols = ['female','male','building'].map(k=>{
       const t = p.types[k];
       const s = typeStats(p, k);
       const rareType = s.gold.total + s.color.total;
       const avgType = avgPerRare(s.draws, rareType);
-      const goldItems = t.items.filter(i=>i.quality==='gold');
-      const colorItems = t.items.filter(i=>i.quality==='color');
-      const goldEntries = goldItems.length===0 ? '' : goldItems.map(it=>{
+      const goldItems = t.items.filter(i=>i.quality==='gold' && matchesSearch(i.name, kw));
+      const colorItems = t.items.filter(i=>i.quality==='color' && matchesSearch(i.name, kw));
+      if(goldItems.length > 0 || colorItems.length > 0) hasMatch = true;
+      const goldEntries = goldItems.map(it=>{
         const cntText = it.count>1 ? '×'+it.count : '×1';
         return `<div class="item-entry gold ${it.marked?'marked':''}" data-dbl="item" data-pool-id="${p.id}" data-type="${k}" data-item-id="${it.id}">
           <span class="item-entry-name">${esc(it.name)}</span>
           <span class="item-entry-count">${cntText}</span>
         </div>`;
       }).join('');
-      const colorEntries = colorItems.length===0 ? '' : colorItems.map(it=>{
+      const colorEntries = colorItems.map(it=>{
         const cntText = it.count>1 ? '×'+it.count : '×1';
         return `<div class="item-entry color ${it.marked?'marked':''}" data-dbl="item" data-pool-id="${p.id}" data-type="${k}" data-item-id="${it.id}">
           <span class="item-entry-name">${esc(it.name)}</span>
@@ -1118,28 +1327,41 @@ function renderItemsAcquire(){
         ${colorEntries}
       </div>`;
     }).join('');
-    return `<div class="pool-summary-block">
-      <h3>${esc(p.name)}</h3>
-      <div class="pool-summary-meta">
-        <span>总抽数 <b>${d}</b></span>
-        <span>总花费 <b>¥${num(p.cost)}</b></span>
-      </div>
-      <div class="three-cols">${cols}</div>
+    if(!hasMatch) return;
+    const header = `<h3 class="collapse-header" onclick="toggleCollapse('acquire','${p.id}')">
+      <span>${esc(p.name)}</span>
+      <span class="collapse-arrow">${collapsed ? '▶' : '▼'}</span>
+    </h3>`;
+    const meta = `<div class="pool-summary-meta">
+      <span>总抽数 <b>${d}</b></span>
+      <span>总花费 <b>¥${num(p.cost)}</b></span>
     </div>`;
-  }).join('');
-  return `<div class="items-summary">
-    <span>全部奖池总花费：<span class="total-amount">¥${totalCost}</span></span>
-    <span style="margin-left:auto;">共 ${sorted.length} 期奖池</span>
-  </div>${blocks}`;
+    if(collapsed){
+      blocks.push(`<div class="pool-summary-block">${header}${meta}</div>`);
+    }else{
+      blocks.push(`<div class="pool-summary-block">${header}${meta}<div class="three-cols">${typeCols}</div></div>`);
+    }
+  });
+  if(blocks.length === 0){
+    return '<div class="mark-empty">没有匹配的物品</div>';
+  }
+  return blocks.join('');
 }
 function renderItemsMarks(){
+  return `<div class="search-box">
+    <input placeholder="搜索物品名称..." value="${esc(searchState.marks)}" oninput="onSearch('marks', this.value)">
+  </div>
+  <div id="listContainer_marks">${renderItemsMarksList()}</div>`;
+}
+function renderItemsMarksList(){
   const sorted = getSortedPools();
+  const kw = searchState.marks.trim();
   const blocks = [];
   sorted.forEach(p=>{
     const lines = [];
     ['female','male','building'].forEach(k=>{
       const t = p.types[k];
-      const markedItems = t.items.filter(it=>it.marked);
+      const markedItems = t.items.filter(it=>it.marked && matchesSearch(it.name, kw));
       if(t.markedAll || markedItems.length>0){
         let tags = '';
         if(t.markedAll){
@@ -1162,14 +1384,14 @@ function renderItemsMarks(){
     }
   });
   if(blocks.length===0){
-    return `<div class="mark-empty">还没有标记。去「获取物品」页双击物品或双击女装/男装/建筑标题即可标记。</div>`;
+    return `<div class="mark-empty">${kw ? '没有匹配的标记物品' : '还没有标记。去「获取物品」页双击物品或双击女装/男装/建筑标题即可标记。'}</div>`;
   }
   return blocks.join('');
 }
 function renderItemsWait(){
   const sorted = getSortedPools();
   const poolOptions = sorted.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('');
-  const form = `<div class="wait-add-form">
+  return `<div class="wait-add-form">
     <h3>新增等待返场物品</h3>
     <div class="wait-form-row">
       <select id="waitPoolSelect">${poolOptions || '<option value="">暂无奖池</option>'}</select>
@@ -1181,10 +1403,19 @@ function renderItemsWait(){
       <input id="waitNameInput" placeholder="物品名称">
       <button onclick="addWaitItem()">添加</button>
     </div>
-  </div>`;
+  </div>
+  <div class="search-box">
+    <input placeholder="搜索物品名称..." value="${esc(searchState.wait)}" oninput="onSearch('wait', this.value)">
+  </div>
+  <div id="listContainer_wait">${renderItemsWaitList()}</div>`;
+}
+function renderItemsWaitList(){
+  const sorted = getSortedPools();
+  const kw = searchState.wait.trim();
+  const filtered = state.waitlist.filter(w=>matchesSearch(w.name, kw));
   const groups = [];
   const byPool = {};
-  state.waitlist.forEach(w=>{
+  filtered.forEach(w=>{
     if(!byPool[w.poolId]) byPool[w.poolId] = [];
     byPool[w.poolId].push(w);
   });
@@ -1202,7 +1433,7 @@ function renderItemsWait(){
       ${items}
     </div>`);
   });
-  const orphan = state.waitlist.filter(w=>!getPoolById(w.poolId));
+  const orphan = filtered.filter(w=>!getPoolById(w.poolId));
   if(orphan.length>0){
     const items = orphan.map(w=>`
       <div class="wait-item ${w.obtained?'obtained':''}" data-dbl="wait" data-wait-id="${w.id}">
@@ -1215,9 +1446,12 @@ function renderItemsWait(){
       ${items}
     </div>`);
   }
-  return form + (groups.length>0 ? groups.join('') : '<div class="mark-empty">还没有等待返场的物品～</div>');
+  if(groups.length === 0){
+    return `<div class="mark-empty">${kw ? '没有匹配的等待返场物品' : '还没有等待返场的物品～'}</div>`;
+  }
+  return groups.join('');
 }
-/* -------- 票根记录 -------- */
+/* 票根记录 */
 function renderTicketsSubTabs(){
   const sub = currentView.subTab || 'detail';
   return `<div class="sub-tabs">
@@ -1234,12 +1468,20 @@ function renderTicketsDetail(){
   const sorted = getSortedPools();
   const current = sorted.length>0 ? poolRemaining(sorted[0]) : 0;
   const blocks = sorted.map(p=>{
+    const collapsed = isCollapsed('ticketsDetail', p.id);
+    const header = `<h3 class="collapse-header" onclick="toggleCollapse('ticketsDetail','${p.id}')">
+      <span>${esc(p.name)}</span>
+      <span class="collapse-arrow">${collapsed ? '▶' : '▼'}</span>
+    </h3>`;
+    if(collapsed){
+      return `<div class="ticket-list-block">${header}</div>`;
+    }
     const before = num(p.ticketBefore);
     const gained = num(p.ticketGained);
     const cost = poolExchangeTotal(p);
     const remaining = poolRemaining(p);
-    return `<div class="ticket-list-block">
-      <h3>${esc(p.name)}</h3>
+    return `<div class="ticket-list-block expanded">
+      ${header}
       <div class="ticket-data-row">
         <span>抽取前 <b>${before}</b></span>
         <span>本次新增 <b>${gained}</b></span>
@@ -1262,9 +1504,30 @@ function renderTicketsRegister(){
   return sorted.map(p=>renderRegisterPoolCard(p)).join('');
 }
 function renderRegisterPoolCard(p){
+  const isFirst = state.pools[0] && state.pools[0].id === p.id;
+  const collapsed = isCollapsed('ticketsRegister', p.id);
+  const header = `<h3 class="collapse-header" onclick="toggleCollapse('ticketsRegister','${p.id}')">
+    <span>${esc(p.name)} <span class="reg-total" id="regTotal_${p.id}">兑换总消耗 ${poolExchangeTotal(p)} 票根</span></span>
+    <span class="collapse-arrow">${collapsed ? '▶' : '▼'}</span>
+  </h3>`;
+  if(collapsed){
+    return `<div class="reg-pool-card">${header}</div>`;
+  }
+  const ticketInputs = `<div class="ticket-inputs">
+    <div class="tk-row">
+      <span>抽取前已有：</span>
+      ${isFirst
+        ? `<input type="number" min="0" value="${num(p.ticketBefore)}" oninput="setInitialTicketBefore(this.value)"> 票根`
+        : `<span class="tk-readonly" id="ticketBefore_${p.id}">${num(p.ticketBefore)} 票根</span> <span class="tk-hint-inline">（继承上期剩余）</span>`}
+    </div>
+    <div class="tk-row">
+      <span>本次新增：</span>
+      <input type="number" min="0" value="${num(p.ticketGained)}" oninput="setTicketGained('${p.id}', this.value)"> 票根
+    </div>
+  </div>`;
   const t = getExType(p.id);
   const exData = p.exchange[t];
-  const isBuilding = t==='building';
+  const isBuilding = t === 'building';
   const tabs = ['female','male','building'].map(k=>{
     return `<button class="${t===k?'active':''}" onclick="switchExType('${p.id}','${k}')">${TAB_NAMES[k]}</button>`;
   }).join('');
@@ -1300,10 +1563,11 @@ function renderRegisterPoolCard(p){
       <input type="checkbox" ${p.fuzzyEnabled?'checked':''} onchange="setFuzzyEnabled('${p.id}',this.checked)">
       模糊消耗（不确定具体物品时使用）
     </label>
-    ${p.fuzzyEnabled ? `<input type="number" min="0" value="${num(p.fuzzyCost)}" oninput="setFuzzyCost('${p.id}',this.value)"> 票根` : ''}
+    ${p.fuzzyEnabled ? `<input type="number" min="0" value="${num(p.fuzzyCost)}" oninput="setFuzzyCost('${p.id}', this.value)"> 票根` : ''}
   </div>`;
-  return `<div class="reg-pool-card">
-    <h3>${esc(p.name)} <span class="reg-total" id="regTotal_${p.id}">兑换总消耗 ${poolExchangeTotal(p)} 票根</span></h3>
+  return `<div class="reg-pool-card expanded">
+    ${header}
+    ${ticketInputs}
     <div class="ex-type-tabs">${tabs}</div>
     ${groups}
     ${fuzzyRow}
@@ -1311,6 +1575,77 @@ function renderRegisterPoolCard(p){
       本期兑换总消耗：<strong>${poolExchangeTotal(p)}</strong> 票根
     </div>
   </div>`;
+}
+/* 数据统计 */
+function renderStatsView(){
+  const sorted = [...getSortedPools()].reverse();  // 数字正序（旧到新）
+  if(sorted.length === 0){
+    return '<div class="empty">还没有奖池数据，先去「抽取详情」新建一个吧～</div>';
+  }
+  const drawsData = sorted.map(p => ({ label: p.name, value: totalDraws(p) }));
+  const costData = sorted.map(p => ({ label: p.name, value: num(p.cost) }));
+  const rareRateData = sorted.map(p => {
+    const d = totalDraws(p);
+    const r = poolRareTotal(p);
+    return { label: p.name, value: d > 0 ? (r/d*100) : 0 };
+  });
+  const ticketPerDrawData = sorted.map(p => {
+    const d = totalDraws(p);
+    const t = num(p.ticketGained);
+    return { label: p.name, value: d > 0 ? (t/d) : 0 };
+  });
+  return `<div class="chart-block">
+    <h3>每期总抽数趋势</h3>
+    ${renderLineChart(drawsData, '抽')}
+  </div>
+  <div class="chart-block">
+    <h3>每期总花费趋势</h3>
+    ${renderLineChart(costData, '元', '¥')}
+  </div>
+  <div class="chart-block">
+    <h3>每期稀有率趋势</h3>
+    ${renderLineChart(rareRateData, '%')}
+  </div>
+  <div class="chart-block">
+    <h3>每期每抽票根趋势</h3>
+    ${renderLineChart(ticketPerDrawData, '票')}
+  </div>`;
+}
+function renderLineChart(data, unit, prefix){
+  prefix = prefix || '';
+  const W = 620, H = 240;
+  const p = { top: 24, right: 28, bottom: 56, left: 56 };
+  const cw = W - p.left - p.right;
+  const ch = H - p.top - p.bottom;
+  const maxVal = Math.max(...data.map(d=>d.value), 1);
+  const points = data.map((d, i) => {
+    const x = p.left + (data.length === 1 ? cw/2 : (i/(data.length-1))*cw);
+    const y = p.top + ch - (d.value/maxVal)*ch;
+    return { x, y, ...d };
+  });
+  const pathD = points.map((pt, i) => (i===0?'M':'L') + pt.x + ',' + pt.y).join(' ');
+  const yTicks = [0, 0.25, 0.5, 0.75, 1].map(t => {
+    const v = maxVal * t;
+    const y = p.top + ch - t*ch;
+    return `<line x1="${p.left}" y1="${y}" x2="${W-p.right}" y2="${y}" stroke="#EBF1FA" stroke-width="1"/>
+      <text x="${p.left - 6}" y="${y + 4}" font-size="11" fill="#7A8BA8" text-anchor="end">${prefix}${fmt2(v)}${unit==='%'?'':''}</text>`;
+  }).join('');
+  // x 轴标签：根据数量决定显示间隔
+  const step = Math.max(1, Math.ceil(points.length / 8));
+  const xLabels = points.map((pt, i) => {
+    if(i % step !== 0 && i !== points.length - 1) return '';
+    const lbl = pt.label.length > 6 ? pt.label.slice(0,6)+'…' : pt.label;
+    return `<text x="${pt.x}" y="${H - 24}" font-size="11" fill="#7A8BA8" text-anchor="middle">${esc(lbl)}</text>`;
+  }).join('');
+  const dots = points.map(pt => `<circle cx="${pt.x}" cy="${pt.y}" r="4" fill="#77A2F3" stroke="#fff" stroke-width="2">
+    <title>${esc(pt.label)}: ${prefix}${fmt2(pt.value)}${unit}</title>
+  </circle>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
+    ${yTicks}
+    <path d="${pathD}" fill="none" stroke="#77A2F3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${dots}
+    ${xLabels}
+  </svg>`;
 }
 /* ================= 局部刷新 ================= */
 function updateDetailComputed(){
@@ -1351,9 +1686,52 @@ function bindDoubleTap(){
     }
   });
 }
+/* ================= PWA ================= */
+function setupPWA(){
+  try {
+    const iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#77A2F3"/><text x="96" y="128" font-size="96" text-anchor="middle" fill="#fff" font-family="-apple-system,sans-serif" font-weight="bold">展</text></svg>';
+    const iconDataUri = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+    const manifest = {
+      name: '心动小镇 · 展演详情',
+      short_name: '展演详情',
+      start_url: './',
+      display: 'standalone',
+      background_color: '#D9E4F9',
+      theme_color: '#77A2F3',
+      icons: [
+        { src: iconDataUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'any' },
+        { src: iconDataUri, sizes: '192x192', type: 'image/svg+xml', purpose: 'maskable' }
+      ]
+    };
+    const manifestJson = JSON.stringify(manifest);
+    const manifestDataUri = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(manifestJson);
+    const link = document.createElement('link');
+    link.rel = 'manifest';
+    link.href = manifestDataUri;
+    document.head.appendChild(link);
+    const appleIcon = document.createElement('link');
+    appleIcon.rel = 'apple-touch-icon';
+    appleIcon.href = iconDataUri;
+    document.head.appendChild(appleIcon);
+    const metas = [
+      ['apple-mobile-web-app-capable', 'yes'],
+      ['apple-mobile-web-app-title', '展演详情'],
+      ['apple-mobile-web-app-status-bar-style', 'default'],
+      ['theme-color', '#77A2F3'],
+      ['mobile-web-app-capable', 'yes']
+    ];
+    metas.forEach(([name, content]) => {
+      const meta = document.createElement('meta');
+      meta.name = name;
+      meta.content = content;
+      document.head.appendChild(meta);
+    });
+  } catch(e) { console.warn('PWA setup failed', e); }
+}
 /* ================= 初始化 ================= */
 loadState();
 recalcTickets();
+setupPWA();
 const initState = { view:'list', poolId:null, subTab:null, scrollY:0, ticketScrollY:{detail:0, register:0} };
 history.replaceState({ ...initState }, '', '#list');
 applyState(initState);
