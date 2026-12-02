@@ -555,6 +555,7 @@ function onExSuggestInput(poolId, quality, value){
     window._exSuggestCache[cacheKey] = [];
     return;
   }
+  const type = getExType(poolId);
   const suggestions = getExchangeSuggestions(poolId, quality, query);
   window._exSuggestCache[cacheKey] = suggestions;
   if(suggestions.length === 0){
