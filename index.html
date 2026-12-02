@@ -56,10 +56,24 @@ input[type=number] { width: 90px; }
 .pool-list { display: flex; flex-direction: column; gap: 12px; }
 .pool-card {
   background: var(--card); border-radius: 16px; padding: 18px 20px; cursor: pointer;
-  box-shadow: 0 2px 10px rgba(119,162,243,0.10); transition: .2s;
+  box-shadow: 0 2px 10px rgba(119,162,243,0.10); transition: transform 0.22s ease, box-shadow 0.22s ease;
   border-left: 4px solid var(--primary);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: pan-y;
+  will-change: transform;
+  position: relative;
 }
-.pool-card:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(119,162,243,0.20); }
+.pool-card:hover:not(.dragging) { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(119,162,243,0.20); }
+.pool-card.dragging {
+  transition: none;
+  z-index: 100;
+  box-shadow: 0 12px 32px rgba(119,162,243,0.40);
+  cursor: grabbing;
+  opacity: 0.97;
+}
+body.dragging-active { cursor: grabbing; }
 .pool-name { font-size: 17px; font-weight: 600; margin-bottom: 8px; color: var(--primary-dark); }
 .pool-stats { font-size: 13px; color: var(--text-muted); display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 10px; }
 .pool-stats b { color: var(--primary-dark); font-weight: 700; }
@@ -201,6 +215,8 @@ let view = 'list';
 let editingPoolId = null;
 let detailTab = 'overview';
 let currentType = 'female';
+let dragState = null;
+let suppressClick = false;
 function loadState(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -274,6 +290,7 @@ function newPool(){
   render();
 }
 function openPool(id){ editingPoolId=id; detailTab='overview'; currentType='female'; view='detail'; render(); }
+function onPoolClick(id){ if(suppressClick) return; openPool(id); }
 function goList(){ view='list'; editingPoolId=null; render(); }
 function renamePool(v){ const p=getCurrentPool(); if(!p) return; p.name=v.trim()||'未命名奖池'; saveState(); }
 function deletePool(){
@@ -369,6 +386,140 @@ function importData(){
   };
   input.click();
 }
+/* ============ 拖拽排序 ============ */
+const LONG_PRESS_MS = 500;
+const MOVE_THRESHOLD = 10;
+function handlePointerDown(e){
+  if (dragState) return;
+  if (view !== 'list') return;
+  const cardEl = e.target.closest('.pool-card');
+  if (!cardEl) return;
+  if (e.target.closest('button, input, a, textarea, select')) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const poolId = cardEl.dataset.poolId;
+  if (!poolId) return;
+  dragState = {
+    poolId: poolId,
+    cardEl: cardEl,
+    startX: e.clientX,
+    startY: e.clientY,
+    longPressTimer: setTimeout(()=>{ if(dragState) startDrag(); }, LONG_PRESS_MS),
+    isDragging: false,
+    cards: null,
+    originIndex: -1,
+    targetIndex: -1,
+    draggedCard: null,
+    gap: 12
+  };
+}
+function handlePointerMove(e){
+  if (!dragState) return;
+  if (!dragState.isDragging){
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (Math.hypot(dx, dy) > MOVE_THRESHOLD){
+      // 用户意图是滚动，取消长按
+      cleanupDrag();
+    }
+    return;
+  }
+  // 拖拽中：阻止滚动
+  if (e.cancelable) e.preventDefault();
+  updateDragPosition(e.clientY);
+}
+function handlePointerUp(e){
+  if (!dragState) return;
+  const wasDragging = dragState.isDragging;
+  if (wasDragging){
+    finishDrag();
+    suppressClick = true;
+    setTimeout(()=>{ suppressClick = false; }, 150);
+  }
+  cleanupDrag();
+}
+function startDrag(){
+  if (!dragState) return;
+  const cardEls = Array.from(document.querySelectorAll('.pool-list .pool-card'));
+  const infos = cardEls.map((el, idx) => {
+    const r = el.getBoundingClientRect();
+    return {
+      el: el,
+      id: el.dataset.poolId,
+      top: r.top,
+      height: r.height,
+      mid: r.top + r.height / 2,
+      index: idx
+    };
+  });
+  const originIndex = infos.findIndex(c => c.id === dragState.poolId);
+  if (originIndex < 0){ cleanupDrag(); return; }
+  dragState.isDragging = true;
+  dragState.cards = infos;
+  dragState.originIndex = originIndex;
+  dragState.draggedCard = infos[originIndex];
+  dragState.targetIndex = originIndex;
+  dragState.cardEl.classList.add('dragging');
+  document.body.classList.add('dragging-active');
+  if (navigator.vibrate) { try { navigator.vibrate(20); } catch(e){} }
+}
+function updateDragPosition(clientY){
+  const ds = dragState;
+  const dy = clientY - ds.startY;
+  ds.cardEl.style.transform = `translateY(${dy}px)`;
+  const draggedMid = ds.draggedCard.top + dy + ds.draggedCard.height / 2;
+  // 计算目标索引
+  let targetIndex = 0;
+  for (let i = 0; i < ds.cards.length; i++){
+    if (i === ds.originIndex) continue;
+    if (draggedMid > ds.cards[i].mid) targetIndex++;
+  }
+  ds.targetIndex = targetIndex;
+  // 其它卡片让位
+  const moveDist = ds.draggedCard.height + ds.gap;
+  ds.cards.forEach((c, i) => {
+    if (i === ds.originIndex) return;
+    let offset = 0;
+    if (ds.originIndex < targetIndex){
+      if (i > ds.originIndex && i <= targetIndex) offset = -moveDist;
+    } else if (targetIndex < ds.originIndex){
+      if (i >= targetIndex && i < ds.originIndex) offset = moveDist;
+    }
+    c.el.style.transform = offset ? `translateY(${offset}px)` : '';
+  });
+}
+function finishDrag(){
+  const ds = dragState;
+  if (!ds) return;
+  // 清空所有临时 transform
+  ds.cards.forEach(c => { c.el.style.transform = ''; });
+  ds.cardEl.classList.remove('dragging');
+  const { originIndex, targetIndex } = ds;
+  if (targetIndex !== originIndex && targetIndex >= 0 && targetIndex < state.pools.length){
+    const [moved] = state.pools.splice(originIndex, 1);
+    state.pools.splice(targetIndex, 0, moved);
+    saveState();
+  }
+  render();
+}
+function cleanupDrag(){
+  if (!dragState) return;
+  if (dragState.longPressTimer) clearTimeout(dragState.longPressTimer);
+  dragState = null;
+  document.body.classList.remove('dragging-active');
+}
+function bindDragEvents(){
+  const appEl = document.getElementById('app');
+  appEl.addEventListener('pointerdown', handlePointerDown);
+  document.addEventListener('pointermove', handlePointerMove, { passive: false });
+  document.addEventListener('pointerup', handlePointerUp);
+  document.addEventListener('pointercancel', handlePointerUp);
+  document.addEventListener('contextmenu', (e) => {
+    if (dragState && dragState.isDragging) e.preventDefault();
+  });
+  document.addEventListener('touchmove', (e) => {
+    if (dragState && dragState.isDragging && e.cancelable) e.preventDefault();
+  }, { passive: false });
+}
 /* ============ 渲染 ============ */
 function render(){
   const app = document.getElementById('app');
@@ -394,7 +545,7 @@ function renderList(){
           <span class="color-txt">彩${s.color.total}·重${s.color.repeat}</span>
         </div>`;
       }).join('');
-      return `<div class="pool-card" onclick="openPool('${p.id}')">
+      return `<div class="pool-card" data-pool-id="${p.id}" onclick="onPoolClick('${p.id}')">
         <div class="pool-name">${esc(p.name)}</div>
         <div class="pool-stats">
           <span>总抽数 <b>${d}</b></span>
@@ -597,6 +748,7 @@ function refreshTypeStats(){
 /* ============ 初始化 ============ */
 loadState();
 render();
+bindDragEvents();
 </script>
 </body>
 </html>
