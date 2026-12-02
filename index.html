@@ -58,12 +58,20 @@ input[type=number] { width: 90px; }
   background: var(--card); border-radius: 16px; padding: 18px 20px; cursor: pointer;
   box-shadow: 0 2px 10px rgba(119,162,243,0.10); transition: transform 0.22s ease, box-shadow 0.22s ease;
   border-left: 4px solid var(--primary);
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
   touch-action: pan-y;
   will-change: transform;
   position: relative;
+}
+/* 强制禁止卡片及内部所有元素被选中、被长按选择 */
+.pool-card,
+.pool-card * {
+  -webkit-user-select: none !important;
+  -moz-user-select: none !important;
+  -ms-user-select: none !important;
+  user-select: none !important;
+  -webkit-touch-callout: none !important;
+  -webkit-user-drag: none !important;
+  -khtml-user-select: none !important;
 }
 .pool-card:hover:not(.dragging) { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(119,162,243,0.20); }
 .pool-card.dragging {
@@ -386,6 +394,29 @@ function importData(){
   };
   input.click();
 }
+/* ============ 全局禁止在奖池卡片上选中文字 ============ */
+function clearSelection(){
+  try{
+    const sel = window.getSelection && window.getSelection();
+    if (sel && sel.removeAllRanges) sel.removeAllRanges();
+  }catch(e){}
+}
+document.addEventListener('selectstart', (e) => {
+  if (view !== 'list') return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('input, textarea')) return;
+  if (t.closest('.pool-card')) {
+    e.preventDefault();
+    return false;
+  }
+}, true);
+document.addEventListener('contextmenu', (e) => {
+  if (view !== 'list') return;
+  const t = e.target;
+  if (!t || !t.closest) return;
+  if (t.closest('.pool-card') && dragState) e.preventDefault();
+});
 /* ============ 拖拽排序 ============ */
 const LONG_PRESS_MS = 500;
 const MOVE_THRESHOLD = 10;
@@ -398,12 +429,19 @@ function handlePointerDown(e){
   if (e.pointerType === 'mouse' && e.button !== 0) return;
   const poolId = cardEl.dataset.poolId;
   if (!poolId) return;
+  // 按下瞬间立即清除任何残留的选择
+  clearSelection();
   dragState = {
     poolId: poolId,
     cardEl: cardEl,
     startX: e.clientX,
     startY: e.clientY,
-    longPressTimer: setTimeout(()=>{ if(dragState) startDrag(); }, LONG_PRESS_MS),
+    longPressTimer: setTimeout(()=>{
+      if (dragState) {
+        clearSelection();
+        startDrag();
+      }
+    }, LONG_PRESS_MS),
     isDragging: false,
     cards: null,
     originIndex: -1,
@@ -460,6 +498,7 @@ function startDrag(){
   dragState.targetIndex = originIndex;
   dragState.cardEl.classList.add('dragging');
   document.body.classList.add('dragging-active');
+  clearSelection();
   if (navigator.vibrate) { try { navigator.vibrate(20); } catch(e){} }
 }
 function updateDragPosition(clientY){
@@ -467,14 +506,12 @@ function updateDragPosition(clientY){
   const dy = clientY - ds.startY;
   ds.cardEl.style.transform = `translateY(${dy}px)`;
   const draggedMid = ds.draggedCard.top + dy + ds.draggedCard.height / 2;
-  // 计算目标索引
   let targetIndex = 0;
   for (let i = 0; i < ds.cards.length; i++){
     if (i === ds.originIndex) continue;
     if (draggedMid > ds.cards[i].mid) targetIndex++;
   }
   ds.targetIndex = targetIndex;
-  // 其它卡片让位
   const moveDist = ds.draggedCard.height + ds.gap;
   ds.cards.forEach((c, i) => {
     if (i === ds.originIndex) return;
@@ -490,7 +527,6 @@ function updateDragPosition(clientY){
 function finishDrag(){
   const ds = dragState;
   if (!ds) return;
-  // 清空所有临时 transform
   ds.cards.forEach(c => { c.el.style.transform = ''; });
   ds.cardEl.classList.remove('dragging');
   const { originIndex, targetIndex } = ds;
@@ -499,6 +535,7 @@ function finishDrag(){
     state.pools.splice(targetIndex, 0, moved);
     saveState();
   }
+  clearSelection();
   render();
 }
 function cleanupDrag(){
@@ -506,6 +543,7 @@ function cleanupDrag(){
   if (dragState.longPressTimer) clearTimeout(dragState.longPressTimer);
   dragState = null;
   document.body.classList.remove('dragging-active');
+  clearSelection();
 }
 function bindDragEvents(){
   const appEl = document.getElementById('app');
@@ -513,12 +551,13 @@ function bindDragEvents(){
   document.addEventListener('pointermove', handlePointerMove, { passive: false });
   document.addEventListener('pointerup', handlePointerUp);
   document.addEventListener('pointercancel', handlePointerUp);
-  document.addEventListener('contextmenu', (e) => {
-    if (dragState && dragState.isDragging) e.preventDefault();
-  });
   document.addEventListener('touchmove', (e) => {
     if (dragState && dragState.isDragging && e.cancelable) e.preventDefault();
   }, { passive: false });
+  document.addEventListener('touchend', () => {
+    // 兜底：触摸结束时清一次选择
+    if (view === 'list') clearSelection();
+  });
 }
 /* ============ 渲染 ============ */
 function render(){
