@@ -73,6 +73,22 @@ input[type=number] { width: 90px; }
   border-radius: 12px; box-shadow: 0 2px 8px rgba(119,162,243,0.08); font-weight: 500;
 }
 .sub-tabs button.active { background: var(--primary); color: #fff; }
+/* 票根记录页 sticky 顶部 */
+.sticky-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: var(--bg);
+  padding-top: 4px;
+  padding-bottom: 4px;
+  margin-bottom: 8px;
+}
+.sticky-top .app-header {
+  margin-bottom: 8px;
+}
+.sticky-top .sub-tabs {
+  margin-bottom: 0;
+}
 /* 抽取详情列表 */
 .new-pool-btn { width: 100%; padding: 12px; font-size: 15px; margin-bottom: 14px; }
 .pool-list { display: flex; flex-direction: column; gap: 12px; }
@@ -89,7 +105,7 @@ input[type=number] { width: 90px; }
 /* 抽取统计行：抽数三位数对齐 */
 .type-stat-line {
   display: grid;
-  grid-template-columns: 3.2em 4.2em 6.8em 1fr;
+  grid-template-columns: 3.2em 4.2em 6.8em 6.8em 1fr;
   gap: 6px;
   align-items: center;
   font-size: 12.5px;
@@ -104,6 +120,9 @@ input[type=number] { width: 90px; }
 }
 .type-stat-line .ts-gold { color: var(--gold-dark); font-weight: 600; white-space: nowrap; }
 .type-stat-line .ts-color { color: var(--color-blue); font-weight: 600; white-space: nowrap; }
+.type-stat-line .ts-avg { color: var(--text-muted); white-space: nowrap; font-size: 12px; }
+/* 淡色重复0 */
+.repeat-zero { opacity: 0.35; }
 .empty { text-align: center; color: var(--text-muted); padding: 60px 20px; font-size: 15px; }
 /* 详情页 */
 .detail-topbar {
@@ -366,6 +385,10 @@ input[type=number] { width: 90px; }
   .ex-add-row input { width: 100% !important; }
   .wait-form-row { flex-direction: column; }
   .wait-form-row input, .wait-form-row select { width: 100%; }
+  .type-stat-line {
+    grid-template-columns: 3.2em 4.2em 6.8em 6.8em 1fr;
+    font-size: 11.5px;
+  }
 }
 </style>
 </head>
@@ -378,10 +401,15 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function num(v){const n=parseFloat(v);return isNaN(n)?0:n;}
 function extractNum(name){const m=String(name).match(/\d+/);return m?parseInt(m[0],10):null;}
-function fmt2(v){return v==null?'—':v.toFixed(2);}
+function fmt2(v){
+  if(v==null) return '—';
+  const s = Number(v).toFixed(2);
+  if(s.endsWith('.00')) return s.slice(0, -3);
+  return s;
+}
 /* ================= 状态 ================= */
 let state = { pools: [], waitlist: [] };
-let currentView = { view:'list', poolId:null, subTab:null, scrollY:0 };
+let currentView = { view:'list', poolId:null, subTab:null, scrollY:0, ticketScrollY:{detail:0, register:0} };
 let currentType = 'female';
 let exTypeByPool = {};
 const TAB_NAMES = { female:'女装', male:'男装', building:'建筑' };
@@ -478,12 +506,6 @@ function avgPerRare(draws, rareCount){
   if(rareCount <= 0) return null;
   return draws / rareCount;
 }
-function avgPerRareText(pool){
-  const d = totalDraws(pool);
-  const r = poolRareTotal(pool);
-  const avg = avgPerRare(d, r);
-  return avg==null ? '—' : fmt2(avg)+'抽/稀有';
-}
 function exchangeItemCost(item){ return num(item.cost); }
 function poolExchangeTotal(pool){
   let total = 0;
@@ -517,19 +539,32 @@ function getPoolById(id){ return state.pools.find(p=>p.id===id); }
 function renderTypeStatLine(pool, key){
   const s = typeStats(pool, key);
   if(s.draws <= 0) return '';
-  const goldParts = [];
-  if(s.gold.total > 0) goldParts.push('金'+s.gold.total);
-  if(s.gold.repeat > 0) goldParts.push('重'+s.gold.repeat);
-  const colorParts = [];
-  if(s.color.total > 0) colorParts.push('彩'+s.color.total);
-  if(s.color.repeat > 0) colorParts.push('重'+s.color.repeat);
-  const goldText = goldParts.join('·');
-  const colorText = colorParts.join('·');
+  let goldHtml = '';
+  if(s.gold.total > 0){
+    goldHtml = '金' + s.gold.total;
+    if(s.gold.repeat > 0){
+      goldHtml += '·重' + s.gold.repeat;
+    }else{
+      goldHtml += '<span class="repeat-zero">·重0</span>';
+    }
+  }
+  let colorHtml = '';
+  if(s.color.total > 0){
+    colorHtml = '彩' + s.color.total;
+    if(s.color.repeat > 0){
+      colorHtml += '·重' + s.color.repeat;
+    }else{
+      colorHtml += '<span class="repeat-zero">·重0</span>';
+    }
+  }
+  const rareTotal = s.gold.total + s.color.total;
+  const avg = rareTotal > 0 ? fmt2(s.draws / rareTotal) + '抽/稀有' : '—';
   return `<div class="type-stat-line">
     <span class="ts-label">${TAB_NAMES[key]}</span>
     <span class="ts-draws">${s.draws}抽</span>
-    <span class="ts-gold">${goldText}</span>
-    <span class="ts-color">${colorText}</span>
+    <span class="ts-gold">${goldHtml}</span>
+    <span class="ts-color">${colorHtml}</span>
+    <span class="ts-avg">${avg}</span>
   </div>`;
 }
 /* ================= 操作 ================= */
@@ -582,12 +617,12 @@ function switchType(t){ currentType = t; render(); }
 function setInitialTicketBefore(v){
   if(state.pools.length===0) return;
   state.pools[0].ticketBefore = num(v);
-  recalcTickets(); saveState(); updateDetailComputed();
+  recalcTickets(); saveState();
 }
 function setTicketGained(v){
   const p = getCurrentPool(); if(!p) return;
   p.ticketGained = num(v);
-  recalcTickets(); saveState(); updateDetailComputed();
+  recalcTickets(); saveState();
 }
 /* 物品 */
 function addItem(q){
@@ -741,7 +776,22 @@ function importData(){
   };
   input.click();
 }
-/* 文本导出 */
+/* 文本导出：只复制到剪切板 */
+function fallbackCopy(text){
+  const textarea = document.createElement('textarea');
+  textarea.value = text;
+  textarea.style.position = 'fixed';
+  textarea.style.opacity = '0';
+  document.body.appendChild(textarea);
+  textarea.select();
+  try{
+    document.execCommand('copy');
+    alert('已复制到剪切板！');
+  }catch(e){
+    alert('复制失败，请手动复制：\n' + text);
+  }
+  document.body.removeChild(textarea);
+}
 function exportText(){
   if(currentView.view !== 'detail'){
     alert('请先打开「抽取详情」里的具体奖池，再进行文本导出。');
@@ -772,7 +822,7 @@ function exportText(){
     }
     const rare = gold + color;
     const avg = rare>0 ? (a/rare) : null;
-    const avgText = avg==null ? '—' : avg.toFixed(2);
+    const avgText = avg==null ? '—' : fmt2(avg);
     return `${label} ${a}抽：${parts}${repeatPart}${avgText}`;
   }
   const lines = [
@@ -780,26 +830,26 @@ function exportText(){
     lineFor('female','女'),
     lineFor('male','男'),
     lineFor('building','建筑'),
-    `共${d}抽，花费${k}元；${k}/${d}=${l==null?'—':l.toFixed(2)}`
+    `共${d}抽，花费${k}元；${k}/${d}=${l==null?'—':fmt2(l)}`
   ];
   const text = lines.join('\n');
-  // 尝试复制
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).catch(()=>{});
+    navigator.clipboard.writeText(text).then(()=>{
+      alert('已复制到剪切板！');
+    }).catch(()=>{
+      fallbackCopy(text);
+    });
+  }else{
+    fallbackCopy(text);
   }
-  // 下载
-  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = p.name + '_抽卡统计.txt';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  URL.revokeObjectURL(url);
 }
 /* ================= 导航 ================= */
 function navigateTo(newState, push=true){
   if(currentView.view==='list' || currentView.view==='items' || currentView.view==='tickets'){
     currentView.scrollY = window.scrollY;
+  }
+  if(newState.view === 'tickets'){
+    newState.ticketScrollY = { detail:0, register:0 };
   }
   if(push){
     history.replaceState({ ...currentView }, '', hashOf(currentView));
@@ -819,7 +869,8 @@ function applyState(s){
     view: s.view,
     poolId: s.poolId||null,
     subTab: s.subTab||null,
-    scrollY: s.scrollY||0
+    scrollY: s.scrollY||0,
+    ticketScrollY: s.ticketScrollY || { detail:0, register:0 }
   };
   render();
   if(currentView.view==='detail'){
@@ -836,11 +887,18 @@ window.addEventListener('popstate', e=>{
 function render(){
   const app = document.getElementById('app');
   let html = `<div class="app-title">心动小镇 · 展演详情</div>`;
-  html += renderHeader();
-  if(currentView.view==='list') html += renderListView();
-  else if(currentView.view==='items') html += renderItemsView();
-  else if(currentView.view==='tickets') html += renderTicketsView();
-  else if(currentView.view==='detail') html += renderDetailView();
+  if(currentView.view === 'tickets'){
+    html += `<div class="sticky-top">`;
+    html += renderHeader();
+    html += renderTicketsSubTabs();
+    html += `</div>`;
+    html += renderTicketsContent();
+  }else{
+    html += renderHeader();
+    if(currentView.view==='list') html += renderListView();
+    else if(currentView.view==='items') html += renderItemsView();
+    else if(currentView.view==='detail') html += renderDetailView();
+  }
   app.innerHTML = html;
 }
 function renderHeader(){
@@ -868,15 +926,13 @@ function renderListView(){
     cards = sorted.map(p=>{
       const d = totalDraws(p);
       const pd = perDrawCost(p);
-      const avgText = avgPerRareText(p);
       const statLines = ['female','male','building'].map(k=>renderTypeStatLine(p,k)).join('');
       return `<div class="pool-card" onclick="openPool('${p.id}')">
         <div class="pool-name">${esc(p.name)}</div>
         <div class="pool-stats">
           <span>总抽数 <b>${d}</b></span>
           <span>总花费 <b>¥${num(p.cost)}</b></span>
-          <span>每抽 <b>${pd!==null?'¥'+pd.toFixed(2):'—'}</b></span>
-          <span>抽/稀有 <b>${avgText}</b></span>
+          <span>每抽 <b>${pd!==null?'¥'+fmt2(pd):'—'}</b></span>
         </div>
         <div class="type-stat-list">${statLines}</div>
       </div>`;
@@ -901,14 +957,12 @@ function renderDetailView(){
 function renderOverviewPanel(p){
   const d = totalDraws(p);
   const pd = perDrawCost(p);
-  const avgText = avgPerRareText(p);
   const statLines = ['female','male','building'].map(k=>renderTypeStatLine(p,k)).join('');
   return `<div class="overview">
     <div class="ov-grid">
       <div class="ov-item">总抽数<div class="val" id="totalDrawsDisplay">${d}</div></div>
       <div class="ov-item">总花费 ¥<div class="val"><input type="number" min="0" step="0.01" value="${num(p.cost)}" oninput="setCost(this.value)"></div></div>
-      <div class="ov-item">每抽金额<div class="val" id="perDrawCostDisplay">${pd!==null?'¥'+pd.toFixed(2):'—'}</div></div>
-      <div class="ov-item">抽/稀有<div class="val" id="avgRareDisplay">${avgText}</div></div>
+      <div class="ov-item">每抽金额<div class="val" id="perDrawCostDisplay">${pd!==null?'¥'+fmt2(pd):'—'}</div></div>
     </div>
     <div class="type-summary-list" id="typeSummaryList">${statLines}</div>
   </div>`;
@@ -986,9 +1040,19 @@ function renderItemsView(){
   return tabs + content;
 }
 function switchSubTab(view, subTab){
+  if(currentView.view === 'tickets'){
+    const curSub = currentView.subTab || 'detail';
+    if(!currentView.ticketScrollY) currentView.ticketScrollY = { detail:0, register:0 };
+    currentView.ticketScrollY[curSub] = window.scrollY;
+  }
   currentView.subTab = subTab;
   history.replaceState({ ...currentView }, '', hashOf(currentView));
   render();
+  if(currentView.view === 'tickets' && currentView.ticketScrollY && currentView.ticketScrollY[subTab] != null){
+    window.scrollTo(0, currentView.ticketScrollY[subTab]);
+  }else{
+    window.scrollTo(0, 0);
+  }
 }
 function renderItemsAcquire(){
   const sorted = getSortedPools();
@@ -1105,7 +1169,6 @@ function renderItemsWait(){
       <button onclick="addWaitItem()">添加</button>
     </div>
   </div>`;
-  // 按奖池顺序分组
   const groups = [];
   const byPool = {};
   state.waitlist.forEach(w=>{
@@ -1126,7 +1189,6 @@ function renderItemsWait(){
       ${items}
     </div>`);
   });
-  // 处理已删除奖池的等待物品
   const orphan = state.waitlist.filter(w=>!getPoolById(w.poolId));
   if(orphan.length>0){
     const items = orphan.map(w=>`
@@ -1142,17 +1204,18 @@ function renderItemsWait(){
   }
   return form + (groups.length>0 ? groups.join('') : '<div class="mark-empty">还没有等待返场的物品～</div>');
 }
-/* -------- 票根记录 -------- */
-function renderTicketsView(){
+/* -------- 票根记录：子标签 + 内容 -------- */
+function renderTicketsSubTabs(){
   const sub = currentView.subTab || 'detail';
-  const tabs = `<div class="sub-tabs">
+  return `<div class="sub-tabs">
     <button class="${sub==='detail'?'active':''}" onclick="switchSubTab('tickets','detail')">票根详情</button>
     <button class="${sub==='register'?'active':''}" onclick="switchSubTab('tickets','register')">票根登记</button>
   </div>`;
-  let content = '';
-  if(sub==='detail') content = renderTicketsDetail();
-  else content = renderTicketsRegister();
-  return tabs + content;
+}
+function renderTicketsContent(){
+  const sub = currentView.subTab || 'detail';
+  if(sub==='detail') return renderTicketsDetail();
+  return renderTicketsRegister();
 }
 function renderTicketsDetail(){
   const sorted = getSortedPools();
@@ -1242,8 +1305,7 @@ function updateDetailComputed(){
   const d = totalDraws(p);
   const set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v;};
   set('totalDrawsDisplay', d);
-  set('perDrawCostDisplay', d>0 ? '¥'+(num(p.cost)/d).toFixed(2) : '—');
-  set('avgRareDisplay', avgPerRareText(p));
+  set('perDrawCostDisplay', d>0 ? '¥'+fmt2(num(p.cost)/d) : '—');
   const container = document.getElementById('typeSummaryList');
   if(container){
     container.innerHTML = ['female','male','building'].map(k=>renderTypeStatLine(p,k)).join('');
@@ -1279,7 +1341,7 @@ function bindDoubleTap(){
 /* ================= 初始化 ================= */
 loadState();
 recalcTickets();
-const initState = { view:'list', poolId:null, subTab:null, scrollY:0 };
+const initState = { view:'list', poolId:null, subTab:null, scrollY:0, ticketScrollY:{detail:0, register:0} };
 history.replaceState({ ...initState }, '', '#list');
 applyState(initState);
 bindDoubleTap();
