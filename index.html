@@ -370,7 +370,8 @@ mark.search-hit {
 .ex-row .ex-meta input { width: 66px; padding: 3px 6px; font-size: 12px; }
 .ex-row .ex-meta input.count-inp { width: 48px; }
 .ex-add-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
-.ex-add-row input.ex-name-inp { flex: 2; min-width: 90px; }
+.ex-add-row .autocomplete-wrap { flex: 2; min-width: 90px; }
+.ex-add-row .autocomplete-wrap input.ex-name-inp { width: 100%; }
 .ex-add-row input[type=number] { width: 76px; flex: 0 0 auto; }
 .ex-add-row button { white-space: nowrap; padding: 6px 10px; font-size: 13px; }
 .fuzzy-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); font-size: 13px; color: var(--text-muted); }
@@ -383,6 +384,7 @@ mark.search-hit {
   .three-cols.two-cols { grid-template-columns: 1fr; }
   .add-row { flex-direction: column; }
   .ex-add-row { flex-direction: column; }
+  .ex-add-row .autocomplete-wrap { flex: 1 1 100%; min-width: 0; width: 100%; }
   .ex-add-row input { width: 100% !important; }
   .wait-form-row { flex-direction: column; }
   .wait-form-row input, .wait-form-row select { width: 100%; }
@@ -427,7 +429,7 @@ function highlightText(text, query){
   result += esc(str.slice(lastEnd));
   return result;
 }
-/* ================= 物品名称自动补全 ================= */
+/* ================= 物品名称自动补全（获取物品） ================= */
 window._suggestCache = { gold: [], color: [] };
 function getItemSuggestions(currentPoolId, type, quality, query){
   const seen = new Set();
@@ -503,6 +505,91 @@ function hideSuggestions(quality){
 }
 function scheduleHideSuggestions(quality){
   setTimeout(() => hideSuggestions(quality), 180);
+}
+/* ================= 物品名称自动补全（兑换物品） ================= */
+/* 兑换物品是原物品的异色，所以补全来源同时包含「兑换物品」和「获取物品」 */
+window._exSuggestCache = {};
+function getExchangeSuggestions(currentPoolId, type, quality, query){
+  const seen = new Set();
+  const result = [];
+  const q = query.toLowerCase();
+  const currentPool = getPoolById(currentPoolId);
+  const pushUnique = (name, label) => {
+    if(!q || name.toLowerCase().includes(q)){
+      if(!seen.has(name)){
+        seen.add(name);
+        result.push({ name, label });
+      }
+    }
+  };
+  if(currentPool){
+    // 本期兑换（最相关）
+    (currentPool.exchange[type][quality] || []).forEach(it => {
+      pushUnique(it.name, '本期兑换');
+    });
+    // 本期获取（原色）
+    currentPool.types[type].items.filter(it => it.quality === quality).forEach(it => {
+      pushUnique(it.name, '本期获取');
+    });
+  }
+  // 其他期兑换 + 获取
+  getSortedPools().forEach(p => {
+    if(p.id === currentPoolId) return;
+    (p.exchange[type][quality] || []).forEach(it => {
+      pushUnique(it.name, esc(p.name));
+    });
+    p.types[type].items.filter(it => it.quality === quality).forEach(it => {
+      pushUnique(it.name, esc(p.name));
+    });
+  });
+  return result.slice(0, 15);
+}
+function onExSuggestInput(poolId, quality, value){
+  const container = document.getElementById('exSuggest_' + poolId + '_' + quality);
+  if(!container) return;
+  const query = value.trim();
+  const cacheKey = poolId + '_' + quality;
+  if(!query){
+    container.innerHTML = '';
+    container.classList.remove('show');
+    window._exSuggestCache[cacheKey] = [];
+    return;
+  }
+  const suggestions = getExchangeSuggestions(poolId, quality, query);
+  window._exSuggestCache[cacheKey] = suggestions;
+  if(suggestions.length === 0){
+    container.innerHTML = '';
+    container.classList.remove('show');
+    return;
+  }
+  container.innerHTML = suggestions.map((s, i) =>
+    `<div class="suggest-item ${quality}" onpointerdown="event.preventDefault();applyExSuggestion('${poolId}','${quality}', ${i})">
+      <span class="suggest-name">${highlightText(s.name, query)}</span>
+      <span class="suggest-source">${s.label}</span>
+    </div>`
+  ).join('');
+  container.classList.add('show');
+}
+function applyExSuggestion(poolId, quality, idx){
+  const cacheKey = poolId + '_' + quality;
+  const list = window._exSuggestCache[cacheKey];
+  if(!list || !list[idx]) return;
+  const inputId = 'exName_' + poolId + '_' + quality;
+  const inp = document.getElementById(inputId);
+  if(!inp) return;
+  inp.value = list[idx].name;
+  hideExSuggestions(poolId, quality);
+}
+function hideExSuggestions(poolId, quality){
+  const container = document.getElementById('exSuggest_' + poolId + '_' + quality);
+  if(container){
+    container.innerHTML = '';
+    container.classList.remove('show');
+  }
+  if(window._exSuggestCache) window._exSuggestCache[poolId + '_' + quality] = [];
+}
+function scheduleHideExSuggestions(poolId, quality){
+  setTimeout(() => hideExSuggestions(poolId, quality), 180);
 }
 const debounceTimers = {};
 function debouncedUpdate(key, fn, delay=400){
@@ -1586,7 +1673,13 @@ function renderRegisterPoolCard(p){
           <span class="controls"><button class="danger small" onclick="delExItem('${p.id}','${t}','${q}','${it.id}')">删除</button></span>
         </div>`).join('');
     const addRow = `<div class="ex-add-row">
-      <input class="ex-name-inp" id="exName_${p.id}_${q}" placeholder="${QUA_NAMES[q]}物品名称">
+      <div class="autocomplete-wrap">
+        <input class="ex-name-inp" id="exName_${p.id}_${q}" placeholder="${QUA_NAMES[q]}物品名称" autocomplete="off"
+          oninput="onExSuggestInput('${p.id}','${q}',this.value)"
+          onkeydown="if(event.key==='Escape')hideExSuggestions('${p.id}','${q}')"
+          onblur="scheduleHideExSuggestions('${p.id}','${q}')">
+        <div id="exSuggest_${p.id}_${q}" class="suggest-list"></div>
+      </div>
       <input type="number" id="exCost_${p.id}_${q}" placeholder="消耗票根" min="0">
       ${isBuilding ? `<input type="number" id="exCount_${p.id}_${q}" placeholder="数量" min="1" value="1">` : ''}
       <button onclick="addExItem('${p.id}','${q}')">添加</button>
