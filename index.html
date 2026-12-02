@@ -56,13 +56,12 @@ input[type=number] { width: 90px; }
 .pool-list { display: flex; flex-direction: column; gap: 12px; }
 .pool-card {
   background: var(--card); border-radius: 16px; padding: 18px 20px; cursor: pointer;
-  box-shadow: 0 2px 10px rgba(119,162,243,0.10); transition: transform 0.22s ease, box-shadow 0.22s ease;
+  box-shadow: 0 2px 10px rgba(119,162,243,0.10);
   border-left: 4px solid var(--primary);
   touch-action: pan-y;
   will-change: transform;
   position: relative;
 }
-/* 强制禁止卡片及内部所有元素被选中、被长按选择 */
 .pool-card,
 .pool-card * {
   -webkit-user-select: none !important;
@@ -81,7 +80,12 @@ input[type=number] { width: 90px; }
   cursor: grabbing;
   opacity: 0.97;
 }
-body.dragging-active { cursor: grabbing; }
+body.dragging-active {
+  cursor: grabbing;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
 .pool-name { font-size: 17px; font-weight: 600; margin-bottom: 8px; color: var(--primary-dark); }
 .pool-stats { font-size: 13px; color: var(--text-muted); display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 10px; }
 .pool-stats b { color: var(--primary-dark); font-weight: 700; }
@@ -225,6 +229,7 @@ let detailTab = 'overview';
 let currentType = 'female';
 let dragState = null;
 let suppressClick = false;
+let lastTouchTime = 0;
 function loadState(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -394,7 +399,7 @@ function importData(){
   };
   input.click();
 }
-/* ============ 全局禁止在奖池卡片上选中文字 ============ */
+/* ============ 清除选择 ============ */
 function clearSelection(){
   try{
     const sel = window.getSelection && window.getSelection();
@@ -411,70 +416,9 @@ document.addEventListener('selectstart', (e) => {
     return false;
   }
 }, true);
-document.addEventListener('contextmenu', (e) => {
-  if (view !== 'list') return;
-  const t = e.target;
-  if (!t || !t.closest) return;
-  if (t.closest('.pool-card') && dragState) e.preventDefault();
-});
 /* ============ 拖拽排序 ============ */
-const LONG_PRESS_MS = 500;
-const MOVE_THRESHOLD = 10;
-function handlePointerDown(e){
-  if (dragState) return;
-  if (view !== 'list') return;
-  const cardEl = e.target.closest('.pool-card');
-  if (!cardEl) return;
-  if (e.target.closest('button, input, a, textarea, select')) return;
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
-  const poolId = cardEl.dataset.poolId;
-  if (!poolId) return;
-  // 按下瞬间立即清除任何残留的选择
-  clearSelection();
-  dragState = {
-    poolId: poolId,
-    cardEl: cardEl,
-    startX: e.clientX,
-    startY: e.clientY,
-    longPressTimer: setTimeout(()=>{
-      if (dragState) {
-        clearSelection();
-        startDrag();
-      }
-    }, LONG_PRESS_MS),
-    isDragging: false,
-    cards: null,
-    originIndex: -1,
-    targetIndex: -1,
-    draggedCard: null,
-    gap: 12
-  };
-}
-function handlePointerMove(e){
-  if (!dragState) return;
-  if (!dragState.isDragging){
-    const dx = e.clientX - dragState.startX;
-    const dy = e.clientY - dragState.startY;
-    if (Math.hypot(dx, dy) > MOVE_THRESHOLD){
-      // 用户意图是滚动，取消长按
-      cleanupDrag();
-    }
-    return;
-  }
-  // 拖拽中：阻止滚动
-  if (e.cancelable) e.preventDefault();
-  updateDragPosition(e.clientY);
-}
-function handlePointerUp(e){
-  if (!dragState) return;
-  const wasDragging = dragState.isDragging;
-  if (wasDragging){
-    finishDrag();
-    suppressClick = true;
-    setTimeout(()=>{ suppressClick = false; }, 150);
-  }
-  cleanupDrag();
-}
+const LONG_PRESS_MS = 400;
+const MOVE_THRESHOLD = 20;
 function startDrag(){
   if (!dragState) return;
   const cardEls = Array.from(document.querySelectorAll('.pool-list .pool-card'));
@@ -545,19 +489,156 @@ function cleanupDrag(){
   document.body.classList.remove('dragging-active');
   clearSelection();
 }
+/* ============ 触摸事件 ============ */
+function onTouchStart(e){
+  if (dragState) return;
+  if (view !== 'list') return;
+  if (e.touches.length !== 1) return;
+  const target = e.target;
+  if (!target || !target.closest) return;
+  if (target.closest('button, input, a, textarea, select')) return;
+  const cardEl = target.closest('.pool-card');
+  if (!cardEl) return;
+  lastTouchTime = Date.now();
+  const touch = e.touches[0];
+  const d = {
+    source: 'touch',
+    poolId: cardEl.dataset.poolId,
+    cardEl: cardEl,
+    startX: touch.clientX,
+    startY: touch.clientY,
+    lastX: touch.clientX,
+    lastY: touch.clientY,
+    longPressTimer: null,
+    isDragging: false,
+    cards: null,
+    originIndex: -1,
+    targetIndex: -1,
+    draggedCard: null,
+    gap: 12
+  };
+  d.longPressTimer = setTimeout(() => {
+    if (dragState === d){
+      // 以当前位置为拖拽起点，避免跳变
+      d.startY = d.lastY;
+      d.startX = d.lastX;
+      startDrag();
+    }
+  }, LONG_PRESS_MS);
+  dragState = d;
+}
+function onTouchMove(e){
+  if (!dragState || dragState.source !== 'touch') return;
+  if (e.touches.length !== 1) return;
+  const touch = e.touches[0];
+  dragState.lastX = touch.clientX;
+  dragState.lastY = touch.clientY;
+  if (!dragState.isDragging){
+    const dx = touch.clientX - dragState.startX;
+    const dy = touch.clientY - dragState.startY;
+    if (Math.hypot(dx, dy) > MOVE_THRESHOLD){
+      cleanupDrag();
+    }
+    return;
+  }
+  if (e.cancelable) e.preventDefault();
+  updateDragPosition(touch.clientY);
+}
+function onTouchEnd(e){
+  if (!dragState || dragState.source !== 'touch') return;
+  if (dragState.isDragging){
+    finishDrag();
+    suppressClick = true;
+    setTimeout(()=>{ suppressClick = false; }, 150);
+  }
+  cleanupDrag();
+}
+function onTouchCancel(e){
+  if (!dragState || dragState.source !== 'touch') return;
+  // 拖拽中触发 touchcancel（如夸克系统接管）：强制完成排序并保存
+  if (dragState.isDragging){
+    finishDrag();
+    suppressClick = true;
+    setTimeout(()=>{ suppressClick = false; }, 150);
+  }
+  cleanupDrag();
+}
+/* ============ 鼠标事件 ============ */
+function onMouseDown(e){
+  if (dragState) return;
+  if (view !== 'list') return;
+  if (e.button !== 0) return;
+  if (Date.now() - lastTouchTime < 500) return; // 忽略触摸模拟的鼠标事件
+  const target = e.target;
+  if (!target || !target.closest) return;
+  if (target.closest('button, input, a, textarea, select')) return;
+  const cardEl = target.closest('.pool-card');
+  if (!cardEl) return;
+  const d = {
+    source: 'mouse',
+    poolId: cardEl.dataset.poolId,
+    cardEl: cardEl,
+    startX: e.clientX,
+    startY: e.clientY,
+    lastX: e.clientX,
+    lastY: e.clientY,
+    longPressTimer: null,
+    isDragging: false,
+    cards: null,
+    originIndex: -1,
+    targetIndex: -1,
+    draggedCard: null,
+    gap: 12
+  };
+  d.longPressTimer = setTimeout(() => {
+    if (dragState === d){
+      d.startY = d.lastY;
+      d.startX = d.lastX;
+      startDrag();
+    }
+  }, LONG_PRESS_MS);
+  dragState = d;
+  e.preventDefault();
+}
+function onMouseMove(e){
+  if (!dragState || dragState.source !== 'mouse') return;
+  dragState.lastX = e.clientX;
+  dragState.lastY = e.clientY;
+  if (!dragState.isDragging){
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if (Math.hypot(dx, dy) > MOVE_THRESHOLD) cleanupDrag();
+    return;
+  }
+  updateDragPosition(e.clientY);
+}
+function onMouseUp(e){
+  if (!dragState || dragState.source !== 'mouse') return;
+  if (dragState.isDragging){
+    finishDrag();
+    suppressClick = true;
+    setTimeout(()=>{ suppressClick = false; }, 150);
+  }
+  cleanupDrag();
+}
 function bindDragEvents(){
   const appEl = document.getElementById('app');
-  appEl.addEventListener('pointerdown', handlePointerDown);
-  document.addEventListener('pointermove', handlePointerMove, { passive: false });
-  document.addEventListener('pointerup', handlePointerUp);
-  document.addEventListener('pointercancel', handlePointerUp);
-  document.addEventListener('touchmove', (e) => {
-    if (dragState && dragState.isDragging && e.cancelable) e.preventDefault();
-  }, { passive: false });
-  document.addEventListener('touchend', () => {
-    // 兜底：触摸结束时清一次选择
-    if (view === 'list') clearSelection();
-  });
+  appEl.addEventListener('touchstart', onTouchStart, { passive: false });
+  document.addEventListener('touchmove', onTouchMove, { passive: false });
+  document.addEventListener('touchend', onTouchEnd);
+  document.addEventListener('touchcancel', onTouchCancel);
+  appEl.addEventListener('mousedown', onMouseDown);
+  document.addEventListener('mousemove', onMouseMove);
+  document.addEventListener('mouseup', onMouseUp);
+  document.addEventListener('contextmenu', (e) => {
+    if (view !== 'list') return;
+    const t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('.pool-card')) {
+      e.preventDefault();
+      return false;
+    }
+  }, true);
 }
 /* ============ 渲染 ============ */
 function render(){
