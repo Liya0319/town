@@ -18,6 +18,9 @@
   --exchange-blue: #1E88E5;
   --normal-gray: #516679;
   --mark-red: #FA6354;
+  --mark-red-dark: #C62828;
+  --mark-gold-bg: #FFF3CD;
+  --mark-color-bg: #E8EAF6;
   --text: #333;
   --text-muted: #7A8BA8;
   --border: #DFE7F5;
@@ -66,10 +69,11 @@ input[type=number] { width: 90px; }
 .nav-btn.active { background: var(--primary); color: #fff; }
 .nav-btn.ghost { background: #f5f6fa; color: #666; }
 .nav-btn.ghost:hover { background: #eee; }
-.sub-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
 .sub-tabs button {
-  flex: 1; background: var(--card); color: var(--text-muted); padding: 11px; font-size: 14px;
-  border-radius: 12px; box-shadow: 0 2px 8px rgba(119,162,243,0.08); font-weight: 500;
+  flex: 1; background: var(--card); color: var(--text-muted); padding: 10px 4px; font-size: 13px;
+  border-radius: 10px; box-shadow: 0 2px 8px rgba(119,162,243,0.08); font-weight: 500;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .sub-tabs button.active { background: var(--primary); color: #fff; }
 .sticky-top {
@@ -91,7 +95,6 @@ input[type=number] { width: 90px; }
 .pool-stats { font-size: 13px; color: var(--text-muted); display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
 .pool-stats b { color: var(--primary-dark); font-weight: 700; }
 .type-stat-list { display: flex; flex-direction: column; gap: 4px; }
-/* 字体恢复 12.5px，保留间距/对齐修复 */
 .type-stat-line {
   display: grid;
   grid-template-columns: 2.8em 3.6em minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
@@ -122,11 +125,15 @@ input[type=number] { width: 90px; }
 .repeat-zero { opacity: 0.35; }
 .empty { text-align: center; color: var(--text-muted); padding: 60px 20px; font-size: 15px; }
 .detail-topbar {
-  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
   background: var(--card); border-radius: 16px; padding: 12px 16px;
   box-shadow: 0 2px 12px rgba(119,162,243,0.12); margin-bottom: 12px;
+  display: flex; flex-direction: column; gap: 8px;
 }
-.pool-name-input { font-size: 16px; font-weight: 600; flex: 1; min-width: 140px; color: var(--primary-dark); }
+.detail-topbar-row {
+  display: flex; align-items: center; gap: 8px;
+}
+.detail-topbar-row .pool-name-input { flex: 1; min-width: 80px; }
+.pool-name-input { font-size: 16px; font-weight: 600; color: var(--primary-dark); }
 .overview {
   background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
   box-shadow: 0 2px 10px rgba(119,162,243,0.10);
@@ -235,7 +242,8 @@ input[type=number] { width: 90px; }
 .item-entry-name { flex: 1; word-break: break-all; }
 .item-entry.gold .item-entry-name { color: var(--gold); font-weight: 700; text-shadow: 0 0 1px rgba(180,140,10,0.25); }
 .item-entry.color .item-entry-name { color: var(--color-blue); font-weight: 600; }
-.item-entry.marked .item-entry-name { color: var(--mark-red) !important; }
+.item-entry.gold.marked .item-entry-name { color: var(--mark-red) !important; }
+.item-entry.color.marked .item-entry-name { color: var(--mark-red-dark) !important; }
 .item-entry-count { color: var(--text-muted); font-size: 11.5px; white-space: nowrap; }
 .no-items { color: #BBB; font-size: 12px; padding: 4px; }
 .mark-pool-block {
@@ -259,11 +267,12 @@ input[type=number] { width: 90px; }
   touch-action: manipulation;
 }
 .mark-item-tag {
-  font-size: 13px; padding: 4px 10px; border-radius: 6px;
-  background: #FFF7F6; color: var(--mark-red); font-weight: 500;
+  font-size: 13px; padding: 4px 10px; border-radius: 6px; font-weight: 500;
   cursor: pointer; user-select: none; -webkit-user-select: none;
   touch-action: manipulation;
 }
+.mark-item-tag.gold { background: var(--mark-gold-bg); color: var(--mark-red); }
+.mark-item-tag.color { background: var(--mark-color-bg); color: var(--mark-red-dark); }
 .mark-empty { color: #BBB; font-size: 13px; padding: 20px; text-align: center; }
 .wait-add-form {
   background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
@@ -321,6 +330,37 @@ input[type=number] { width: 90px; }
 .ticket-data-row span { display: flex; align-items: center; gap: 4px; }
 .ticket-data-row b { color: var(--primary-dark); font-size: 15px; }
 .ticket-data-row .remaining b { color: #2E7D32; font-size: 16px; }
+.ticket-ex-detail {
+  margin-top: 12px; padding-top: 12px;
+  border-top: 1px dashed var(--border);
+}
+.ticket-ex-label {
+  font-size: 13px; color: var(--primary-dark); font-weight: 600; margin-bottom: 8px;
+}
+.ticket-ex-group { margin-bottom: 10px; }
+.ticket-ex-group:last-child { margin-bottom: 0; }
+.ticket-ex-group-title {
+  font-size: 12px; font-weight: 600; margin-bottom: 4px;
+}
+.ticket-ex-group.gold .ticket-ex-group-title { color: var(--gold-dark); }
+.ticket-ex-group.color .ticket-ex-group-title { color: var(--color-blue); }
+.ticket-ex-group.normal .ticket-ex-group-title { color: var(--normal-gray); }
+.ticket-ex-row {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+  font-size: 12.5px; padding: 4px 8px; border-radius: 6px; margin-bottom: 3px;
+}
+.ticket-ex-row.gold { background: #FFFBEB; }
+.ticket-ex-row.color { background: #F3F5FE; }
+.ticket-ex-row.normal { background: #F0F4F6; }
+.ticket-ex-type {
+  padding: 1px 6px; border-radius: 4px;
+  background: var(--primary-light); color: var(--primary-dark); font-weight: 600; font-size: 11px;
+}
+.ticket-ex-name { flex: 1; min-width: 80px; }
+.ticket-ex-row.gold .ticket-ex-name { color: var(--gold-dark); font-weight: 600; }
+.ticket-ex-row.color .ticket-ex-name { color: var(--color-blue); font-weight: 600; }
+.ticket-ex-row.normal .ticket-ex-name { color: var(--normal-gray); font-weight: 600; }
+.ticket-ex-cost { color: var(--text-muted); font-size: 11.5px; }
 .reg-pool-card {
   background: var(--card); border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
   box-shadow: 0 2px 10px rgba(119,162,243,0.10);
@@ -394,15 +434,6 @@ input[type=number] { width: 90px; }
   font-size: 13px; color: var(--text);
 }
 .ex-summary strong { color: var(--exchange-blue); font-size: 16px; }
-/* 图表 */
-.chart-block {
-  background: var(--card); border-radius: 16px; padding: 16px 18px;
-  box-shadow: 0 2px 10px rgba(119,162,243,0.10); margin-bottom: 12px;
-}
-.chart-block h3 {
-  font-size: 15px; color: var(--primary-dark); margin-bottom: 12px;
-}
-.chart-block svg { width: 100%; height: auto; display: block; }
 @media (max-width: 768px) {
   .three-cols { grid-template-columns: 1fr; }
   .add-row { flex-direction: column; }
@@ -443,7 +474,7 @@ function debouncedUpdate(key, fn, delay=400){
   }, delay);
 }
 /* ================= 折叠 & 搜索状态 ================= */
-const collapsedState = { acquire:{}, ticketsDetail:{}, ticketsRegister:{} };
+const collapsedState = { acquire:{}, exchange:{}, ticketsDetail:{}, ticketsRegister:{} };
 function isCollapsed(section, id){
   if(collapsedState[section][id] === undefined) return true;
   return collapsedState[section][id];
@@ -495,6 +526,7 @@ function normalizePool(p){
       p.exchange[k][q].forEach(it=>{
         if(typeof it.cost !== 'number') it.cost = num(it.cost);
         if(typeof it.count !== 'number') it.count = 1;
+        if(typeof it.marked !== 'boolean') it.marked = false;
       });
     });
   });
@@ -595,7 +627,7 @@ function getSortedPools(){
   return [...withNum, ...withoutNum].map(x=>x.pool);
 }
 function getPoolById(id){ return state.pools.find(p=>p.id===id); }
-/* ================= 统计行 ================= */
+/* ================= 抽取统计行 ================= */
 function renderTypeStatLine(pool, key){
   const s = typeStats(pool, key);
   if(s.draws <= 0) return '';
@@ -659,7 +691,14 @@ function deletePool(){
   navigateTo({ view:'list' });
 }
 function getCurrentPool(){ return state.pools.find(p=>p.id===currentView.poolId); }
-/* 防抖版输入处理 */
+function goBackToList(){
+  // 用 history.back() 回到点进详情之前的列表位置（保留滚动位置）
+  if(history.length > 1){
+    history.back();
+  } else {
+    navigateTo({ view:'list' });
+  }
+}
 function setCost(v){
   const p = getCurrentPool(); if(!p) return;
   p.cost = num(v);
@@ -706,7 +745,7 @@ function updateTicketBeforeDisplays(){
     if(el) el.textContent = num(p.ticketBefore) + ' 票根';
   });
 }
-/* 物品操作 */
+/* 物品 */
 function addItem(q){
   const p = getCurrentPool(); if(!p) return;
   const inputId = q==='gold' ? 'addGoldInput' : 'addColorInput';
@@ -755,7 +794,7 @@ function addExItem(poolId, q){
   const list = p.exchange[t][q];
   const exist = list.find(i=>i.name===name);
   if(exist){ exist.cost = cost; exist.count = t==='building'?count:1; }
-  else list.unshift({ id:genId(), name, cost, count: t==='building'?count:1 });
+  else list.unshift({ id:genId(), name, cost, count: t==='building'?count:1, marked:false });
   recalcTickets(); saveState(); render();
 }
 function editExCount(poolId, type, q, id, v){
@@ -785,6 +824,13 @@ function updateRegSummary(poolId){
 function toggleItemMark(poolId, type, itemId){
   const p = getPoolById(poolId); if(!p) return;
   const it = p.types[type].items.find(i=>i.id===itemId); if(!it) return;
+  it.marked = !it.marked; saveState(); render();
+}
+function toggleExItemMark(poolId, type, quality, itemId){
+  const p = getPoolById(poolId); if(!p) return;
+  const list = p.exchange[type] && p.exchange[type][quality];
+  if(!list) return;
+  const it = list.find(i=>i.id===itemId); if(!it) return;
   it.marked = !it.marked; saveState(); render();
 }
 function toggleTypeMark(poolId, type){
@@ -866,7 +912,7 @@ function fallbackCopy(text){
 }
 function exportText(){
   if(currentView.view !== 'detail'){
-    alert('请先打开「抽取详情」里的具体奖池，再进行文本导出。');
+    alert('请先打开「抽取详情」里的具体奖池，再进行导出文本。');
     return;
   }
   const p = getCurrentPool(); if(!p) return;
@@ -913,7 +959,6 @@ function exportText(){
     fallbackCopy(text);
   }
 }
-/* 导出图片 */
 function exportAsImage(){
   if(currentView.view !== 'detail'){
     alert('请先打开「抽取详情」里的具体奖池，再导出图片。');
@@ -1051,7 +1096,7 @@ function exportAsImage(){
 }
 /* ================= 导航 ================= */
 function navigateTo(newState, push=true){
-  if(currentView.view==='list' || currentView.view==='items' || currentView.view==='tickets' || currentView.view==='stats'){
+  if(currentView.view==='list' || currentView.view==='items' || currentView.view==='tickets'){
     currentView.scrollY = window.scrollY;
   }
   if(newState.view === 'tickets'){
@@ -1104,7 +1149,6 @@ function render(){
     if(currentView.view==='list') html += renderListView();
     else if(currentView.view==='items') html += renderItemsView();
     else if(currentView.view==='detail') html += renderDetailView();
-    else if(currentView.view==='stats') html += renderStatsView();
   }
   app.innerHTML = html;
 }
@@ -1115,12 +1159,10 @@ function renderHeader(){
       <button class="nav-btn ${v==='list'?'active':''}" onclick="navigateTo({view:'list'})">抽取详情</button>
       <button class="nav-btn ${v==='items'?'active':''}" onclick="navigateTo({view:'items',subTab:'acquire'})">物品总览</button>
       <button class="nav-btn ${v==='tickets'?'active':''}" onclick="navigateTo({view:'tickets',subTab:'detail'})">票根记录</button>
-      <button class="nav-btn ${v==='stats'?'active':''}" onclick="navigateTo({view:'stats'})">数据统计</button>
     </div>
     <div class="nav-row">
       <button class="nav-btn ghost" onclick="exportData()">导出</button>
       <button class="nav-btn ghost" onclick="importData()">导入</button>
-      <button class="nav-btn ghost" onclick="exportText()">文本导出</button>
     </div>
   </div>`;
 }
@@ -1155,10 +1197,15 @@ function renderDetailView(){
   const p = getCurrentPool();
   if(!p){ navigateTo({view:'list'}); return ''; }
   return `<div class="detail-topbar">
-      <button class="ghost" onclick="navigateTo({view:'list'})">← 返回</button>
-      <input class="pool-name-input" value="${esc(p.name)}" onchange="renamePool(this.value)">
-      <button class="ghost" onclick="exportAsImage()">导出图片</button>
-      <button class="danger" onclick="deletePool()">删除奖池</button>
+      <div class="detail-topbar-row">
+        <button class="ghost" onclick="goBackToList()">← 返回</button>
+        <input class="pool-name-input" value="${esc(p.name)}" onchange="renamePool(this.value)">
+        <button class="danger" onclick="deletePool()">删除奖池</button>
+      </div>
+      <div class="detail-topbar-row">
+        <button class="ghost" onclick="exportAsImage()">导出图片</button>
+        <button class="ghost" onclick="exportText()">导出文本</button>
+      </div>
     </div>
     ${renderOverviewPanel(p)}
     ${renderStatsTab(p)}`;
@@ -1239,11 +1286,13 @@ function renderItemsView(){
   const sub = currentView.subTab || 'acquire';
   const tabs = `<div class="sub-tabs">
     <button class="${sub==='acquire'?'active':''}" onclick="switchSubTab('items','acquire')">获取物品</button>
+    <button class="${sub==='exchange'?'active':''}" onclick="switchSubTab('items','exchange')">兑换物品</button>
     <button class="${sub==='marks'?'active':''}" onclick="switchSubTab('items','marks')">标记物品</button>
     <button class="${sub==='wait'?'active':''}" onclick="switchSubTab('items','wait')">等待返场</button>
   </div>`;
   let content = '';
   if(sub==='acquire') content = renderItemsAcquire();
+  else if(sub==='exchange') content = renderItemsExchange();
   else if(sub==='marks') content = renderItemsMarks();
   else content = renderItemsWait();
   return tabs + content;
@@ -1282,7 +1331,6 @@ function renderItemsAcquireList(){
   sorted.forEach(p=>{
     const d = totalDraws(p);
     const collapsed = isCollapsed('acquire', p.id);
-    // 先判断是否有匹配物品
     let hasMatch = !kw;
     const typeCols = ['female','male','building'].map(k=>{
       const t = p.types[k];
@@ -1347,6 +1395,62 @@ function renderItemsAcquireList(){
   }
   return blocks.join('');
 }
+function renderItemsExchange(){
+  return `<div id="listContainer_exchange">${renderItemsExchangeList()}</div>`;
+}
+function renderItemsExchangeList(){
+  const sorted = getSortedPools();
+  const blocks = [];
+  sorted.forEach(p=>{
+    const hasAny = ['female','male','building'].some(k =>
+      (p.exchange[k].gold && p.exchange[k].gold.length > 0) ||
+      (p.exchange[k].color && p.exchange[k].color.length > 0)
+    );
+    if(!hasAny) return;
+    const collapsed = isCollapsed('exchange', p.id);
+    const header = `<h3 class="collapse-header" onclick="toggleCollapse('exchange','${p.id}')">
+      <span>${esc(p.name)}</span>
+      <span class="collapse-arrow">${collapsed ? '▶' : '▼'}</span>
+    </h3>`;
+    if(collapsed){
+      blocks.push(`<div class="pool-summary-block">${header}</div>`);
+      return;
+    }
+    const cols = ['female','male','building'].map(k=>{
+      const goldList = p.exchange[k].gold || [];
+      const colorList = p.exchange[k].color || [];
+      const goldEntries = goldList.map(it =>
+        `<div class="item-entry gold ${it.marked?'marked':''}" data-dbl="ex-item" data-pool-id="${p.id}" data-type="${k}" data-quality="gold" data-item-id="${it.id}">
+          <span class="item-entry-name">${esc(it.name)}</span>
+          <span class="item-entry-count">消耗 ${num(it.cost)}${it.count > 1 ? ' · ×'+num(it.count) : ''}</span>
+        </div>`
+      ).join('');
+      const colorEntries = colorList.map(it =>
+        `<div class="item-entry color ${it.marked?'marked':''}" data-dbl="ex-item" data-pool-id="${p.id}" data-type="${k}" data-quality="color" data-item-id="${it.id}">
+          <span class="item-entry-name">${esc(it.name)}</span>
+          <span class="item-entry-count">消耗 ${num(it.cost)}${it.count > 1 ? ' · ×'+num(it.count) : ''}</span>
+        </div>`
+      ).join('');
+      const goldTitle = goldList.length > 0
+        ? `<div class="col-group-title gold"><span>金色</span><span>${goldList.length}种</span></div>` : '';
+      const colorTitle = colorList.length > 0
+        ? `<div class="col-group-title color"><span>彩色</span><span>${colorList.length}种</span></div>` : '';
+      const emptyHtml = (goldList.length===0 && colorList.length===0)
+        ? '<div class="no-items">暂无兑换</div>' : '';
+      return `<div class="col">
+        <h4>${TAB_NAMES[k]}</h4>
+        ${goldTitle}${goldEntries}
+        ${colorTitle}${colorEntries}
+        ${emptyHtml}
+      </div>`;
+    }).join('');
+    blocks.push(`<div class="pool-summary-block">${header}<div class="three-cols">${cols}</div></div>`);
+  });
+  if(blocks.length === 0){
+    return '<div class="mark-empty">还没有兑换物品。去「票根记录 → 票根登记」登记兑换物品吧～</div>';
+  }
+  return blocks.join('');
+}
 function renderItemsMarks(){
   return `<div class="search-box">
     <input placeholder="搜索物品名称..." value="${esc(searchState.marks)}" oninput="onSearch('marks', this.value)">
@@ -1362,13 +1466,26 @@ function renderItemsMarksList(){
     ['female','male','building'].forEach(k=>{
       const t = p.types[k];
       const markedItems = t.items.filter(it=>it.marked && matchesSearch(it.name, kw));
-      if(t.markedAll || markedItems.length>0){
+      const markedEx = [];
+      ['gold','color'].forEach(q=>{
+        (p.exchange[k][q] || []).forEach(it=>{
+          if(it.marked && matchesSearch(it.name, kw)){
+            markedEx.push({ ...it, quality:q });
+          }
+        });
+      });
+      if(t.markedAll || markedItems.length>0 || markedEx.length>0){
         let tags = '';
         if(t.markedAll){
           tags += `<span class="mark-tag" data-dbl="type" data-pool-id="${p.id}" data-type="${k}">清空奖池</span>`;
         }
         markedItems.forEach(it=>{
-          tags += `<span class="mark-item-tag" data-dbl="item" data-pool-id="${p.id}" data-type="${k}" data-item-id="${it.id}">${esc(it.name)}</span>`;
+          const cls = it.quality === 'gold' ? 'gold' : 'color';
+          tags += `<span class="mark-item-tag ${cls}" data-dbl="item" data-pool-id="${p.id}" data-type="${k}" data-item-id="${it.id}">${esc(it.name)}</span>`;
+        });
+        markedEx.forEach(it=>{
+          const cls = it.quality === 'gold' ? 'gold' : 'color';
+          tags += `<span class="mark-item-tag ${cls}" data-dbl="ex-item" data-pool-id="${p.id}" data-type="${k}" data-quality="${it.quality}" data-item-id="${it.id}">${esc(it.name)}</span>`;
         });
         lines.push(`<div class="mark-type-row">
           <span class="mark-type-name">${TAB_NAMES[k]}</span>
@@ -1384,7 +1501,7 @@ function renderItemsMarksList(){
     }
   });
   if(blocks.length===0){
-    return `<div class="mark-empty">${kw ? '没有匹配的标记物品' : '还没有标记。去「获取物品」页双击物品或双击女装/男装/建筑标题即可标记。'}</div>`;
+    return `<div class="mark-empty">${kw ? '没有匹配的标记物品' : '还没有标记。去「获取物品」或「兑换物品」页双击物品，或双击女装/男装/建筑标题即可标记。'}</div>`;
   }
   return blocks.join('');
 }
@@ -1480,6 +1597,41 @@ function renderTicketsDetail(){
     const gained = num(p.ticketGained);
     const cost = poolExchangeTotal(p);
     const remaining = poolRemaining(p);
+    // 汇总兑换物品明细（金/彩/普）
+    const exGold = [], exColor = [], exNormal = [];
+    ['female','male','building'].forEach(k=>{
+      ['gold','color','normal'].forEach(q=>{
+        (p.exchange[k][q] || []).forEach(it=>{
+          const entry = { type:k, name:it.name, cost:num(it.cost), count:num(it.count)||1 };
+          if(q==='gold') exGold.push(entry);
+          else if(q==='color') exColor.push(entry);
+          else exNormal.push(entry);
+        });
+      });
+    });
+    let exDetailHtml = '';
+    if(exGold.length + exColor.length + exNormal.length > 0){
+      const renderGroup = (label, color, items) => {
+        if(items.length === 0) return '';
+        const rows = items.map(it =>
+          `<div class="ticket-ex-row ${color}">
+            <span class="ticket-ex-type">${TAB_NAMES[it.type]}</span>
+            <span class="ticket-ex-name">${esc(it.name)}</span>
+            <span class="ticket-ex-cost">消耗 ${it.cost} 票根${it.count > 1 ? ' · ×'+it.count : ''}</span>
+          </div>`
+        ).join('');
+        return `<div class="ticket-ex-group ${color}">
+          <div class="ticket-ex-group-title">${label}</div>
+          ${rows}
+        </div>`;
+      };
+      exDetailHtml = `<div class="ticket-ex-detail">
+        <div class="ticket-ex-label">兑换物品</div>
+        ${renderGroup('金色品质', 'gold', exGold)}
+        ${renderGroup('彩色品质', 'color', exColor)}
+        ${renderGroup('普通品质', 'normal', exNormal)}
+      </div>`;
+    }
     return `<div class="ticket-list-block expanded">
       ${header}
       <div class="ticket-data-row">
@@ -1488,6 +1640,7 @@ function renderTicketsDetail(){
         <span>兑换消耗 <b>${cost}</b></span>
         <span class="remaining">兑换后剩余 <b>${remaining}</b></span>
       </div>
+      ${exDetailHtml}
     </div>`;
   }).join('');
   return `<div class="current-tickets-card">
@@ -1576,77 +1729,6 @@ function renderRegisterPoolCard(p){
     </div>
   </div>`;
 }
-/* 数据统计 */
-function renderStatsView(){
-  const sorted = [...getSortedPools()].reverse();  // 数字正序（旧到新）
-  if(sorted.length === 0){
-    return '<div class="empty">还没有奖池数据，先去「抽取详情」新建一个吧～</div>';
-  }
-  const drawsData = sorted.map(p => ({ label: p.name, value: totalDraws(p) }));
-  const costData = sorted.map(p => ({ label: p.name, value: num(p.cost) }));
-  const rareRateData = sorted.map(p => {
-    const d = totalDraws(p);
-    const r = poolRareTotal(p);
-    return { label: p.name, value: d > 0 ? (r/d*100) : 0 };
-  });
-  const ticketPerDrawData = sorted.map(p => {
-    const d = totalDraws(p);
-    const t = num(p.ticketGained);
-    return { label: p.name, value: d > 0 ? (t/d) : 0 };
-  });
-  return `<div class="chart-block">
-    <h3>每期总抽数趋势</h3>
-    ${renderLineChart(drawsData, '抽')}
-  </div>
-  <div class="chart-block">
-    <h3>每期总花费趋势</h3>
-    ${renderLineChart(costData, '元', '¥')}
-  </div>
-  <div class="chart-block">
-    <h3>每期稀有率趋势</h3>
-    ${renderLineChart(rareRateData, '%')}
-  </div>
-  <div class="chart-block">
-    <h3>每期每抽票根趋势</h3>
-    ${renderLineChart(ticketPerDrawData, '票')}
-  </div>`;
-}
-function renderLineChart(data, unit, prefix){
-  prefix = prefix || '';
-  const W = 620, H = 240;
-  const p = { top: 24, right: 28, bottom: 56, left: 56 };
-  const cw = W - p.left - p.right;
-  const ch = H - p.top - p.bottom;
-  const maxVal = Math.max(...data.map(d=>d.value), 1);
-  const points = data.map((d, i) => {
-    const x = p.left + (data.length === 1 ? cw/2 : (i/(data.length-1))*cw);
-    const y = p.top + ch - (d.value/maxVal)*ch;
-    return { x, y, ...d };
-  });
-  const pathD = points.map((pt, i) => (i===0?'M':'L') + pt.x + ',' + pt.y).join(' ');
-  const yTicks = [0, 0.25, 0.5, 0.75, 1].map(t => {
-    const v = maxVal * t;
-    const y = p.top + ch - t*ch;
-    return `<line x1="${p.left}" y1="${y}" x2="${W-p.right}" y2="${y}" stroke="#EBF1FA" stroke-width="1"/>
-      <text x="${p.left - 6}" y="${y + 4}" font-size="11" fill="#7A8BA8" text-anchor="end">${prefix}${fmt2(v)}${unit==='%'?'':''}</text>`;
-  }).join('');
-  // x 轴标签：根据数量决定显示间隔
-  const step = Math.max(1, Math.ceil(points.length / 8));
-  const xLabels = points.map((pt, i) => {
-    if(i % step !== 0 && i !== points.length - 1) return '';
-    const lbl = pt.label.length > 6 ? pt.label.slice(0,6)+'…' : pt.label;
-    return `<text x="${pt.x}" y="${H - 24}" font-size="11" fill="#7A8BA8" text-anchor="middle">${esc(lbl)}</text>`;
-  }).join('');
-  const dots = points.map(pt => `<circle cx="${pt.x}" cy="${pt.y}" r="4" fill="#77A2F3" stroke="#fff" stroke-width="2">
-    <title>${esc(pt.label)}: ${prefix}${fmt2(pt.value)}${unit}</title>
-  </circle>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">
-    ${yTicks}
-    <path d="${pathD}" fill="none" stroke="#77A2F3" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    ${dots}
-    ${xLabels}
-  </svg>`;
-}
 /* ================= 局部刷新 ================= */
 function updateDetailComputed(){
   const p = getCurrentPool(); if(!p) return;
@@ -1666,6 +1748,8 @@ function handleDblTarget(el){
   const kind = el.dataset.dbl;
   if(kind==='item'){
     toggleItemMark(el.dataset.poolId, el.dataset.type, el.dataset.itemId);
+  }else if(kind==='ex-item'){
+    toggleExItemMark(el.dataset.poolId, el.dataset.type, el.dataset.quality, el.dataset.itemId);
   }else if(kind==='type'){
     toggleTypeMark(el.dataset.poolId, el.dataset.type);
   }else if(kind==='wait'){
